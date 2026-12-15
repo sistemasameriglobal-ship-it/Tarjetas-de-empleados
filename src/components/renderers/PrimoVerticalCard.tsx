@@ -1,7 +1,7 @@
 import React from 'react';
 import { BrandAssets, EmployeeProfile, PhoneLine } from '../../types';
 import { PRIMO_DEFAULTS } from '../../presets';
-import { PrimoCashMedallion } from '../brand/PrimoCashMedallion';
+import { OFFICIAL_PRIMO_ASSETS } from '../../utils/storage';
 import {
   PrimoEmailIcon,
   PrimoLocationIcon,
@@ -14,7 +14,6 @@ import { CARD_HEIGHT, CARD_WIDTH } from './VerticalCard';
 interface PrimoVerticalCardProps {
   profile: EmployeeProfile;
   brandAssets: BrandAssets;
-  officialBgUrl?: string | null;
   idPrefix?: string;
 }
 
@@ -25,14 +24,19 @@ function formatPhoneText(line: PhoneLine): string {
   return `${num} - ${ext}`;
 }
 
+// Measured exact medallion bounding box on primo-fondo-tarjeta-vertical.jpeg (900x1600 -> 1080x1920)
+const MEDALLION_LEFT = 393;
+const MEDALLION_TOP = 650;
+const MEDALLION_SIZE = 292;
+
 export const PrimoVerticalCard: React.FC<PrimoVerticalCardProps> = ({
   profile,
   brandAssets,
-  officialBgUrl = null,
-  idPrefix = 'primo-card',
 }) => {
-  const activeBg = brandAssets.primoCustomVerticalBg ?? officialBgUrl;
-  const isTopMask = Boolean(activeBg && brandAssets.primoVerticalBgIsTopMask);
+  const activeBg = brandAssets.primoCustomVerticalBg ?? OFFICIAL_PRIMO_ASSETS.verticalBg;
+  const isCustomTopMask = Boolean(
+    brandAssets.primoCustomVerticalBg && brandAssets.primoVerticalBgIsTopMask
+  );
 
   const activePhones = profile.phones.filter((p) => p.number.trim().length > 0);
   const isPhonePlaceholder = activePhones.length === 0;
@@ -54,7 +58,8 @@ export const PrimoVerticalCard: React.FC<PrimoVerticalCardProps> = ({
   const emailLen = displayEmail.trim().length;
   const emailFontSize = emailLen > 28 ? 32 : emailLen > 23 ? 36 : 39;
 
-  const phoneFontSize = totalPhoneLines >= 4 ? 27 : totalPhoneLines === 3 ? 31 : totalPhoneLines === 2 ? 35 : 39;
+  const phoneFontSize =
+    totalPhoneLines >= 4 ? 27 : totalPhoneLines === 3 ? 31 : totalPhoneLines === 2 ? 35 : 39;
   const phoneLineHeight = totalPhoneLines >= 3 ? 1.24 : 1.3;
 
   // Order for PRIMO CASH: 1. Phone, 2. Email, 3. Address, 4. Website
@@ -77,125 +82,30 @@ export const PrimoVerticalCard: React.FC<PrimoVerticalCardProps> = ({
         boxSizing: 'border-box',
       }}
     >
-      {/* Coded SVG background when no custom/official image is loaded */}
-      {!activeBg && (
-        <svg
-          width={CARD_WIDTH}
-          height={CARD_HEIGHT}
-          viewBox={`0 0 ${CARD_WIDTH} ${CARD_HEIGHT}`}
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-          style={{ position: 'absolute', inset: 0, display: 'block', zIndex: 0 }}
-        >
-          <defs>
-            <linearGradient id={`${idPrefix}-bg`} x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#fafbfc" />
-              <stop offset="50%" stopColor="#eceff3" />
-              <stop offset="100%" stopColor="#dfe4ea" />
-            </linearGradient>
+      {/* Layer 1 (z-0): Official PRIMO CASH vertical background (or custom override) */}
+      <img
+        src={activeBg}
+        alt="Fondo Tarjeta PRIMO CASH"
+        crossOrigin="anonymous"
+        style={{
+          position: 'absolute',
+          inset: 0,
+          width: CARD_WIDTH,
+          height: CARD_HEIGHT,
+          objectFit: 'cover',
+          display: 'block',
+          zIndex: isCustomTopMask ? 20 : 0,
+          pointerEvents: 'none',
+        }}
+      />
 
-            <linearGradient id={`${idPrefix}-wave1`} x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#ffffff" stopOpacity="0.9" />
-              <stop offset="100%" stopColor="#d4dbe3" stopOpacity="0.45" />
-            </linearGradient>
-
-            <linearGradient id={`${idPrefix}-wave2`} x1="0" y1="0" x2="0.8" y2="1">
-              <stop offset="0%" stopColor="#cfd7e0" stopOpacity="0.48" />
-              <stop offset="100%" stopColor="#ffffff" stopOpacity="0.25" />
-            </linearGradient>
-
-            <linearGradient id={`${idPrefix}-gold-corner`} x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#b8892c" />
-              <stop offset="35%" stopColor="#f5e394" />
-              <stop offset="68%" stopColor="#c99938" />
-              <stop offset="100%" stopColor="#f1dc82" />
-            </linearGradient>
-
-            <linearGradient id={`${idPrefix}-gold-bar`} x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#c49435" />
-              <stop offset="22%" stopColor="#f7e69b" />
-              <stop offset="50%" stopColor="#d4a644" />
-              <stop offset="78%" stopColor="#f5e393" />
-              <stop offset="100%" stopColor="#be8f2e" />
-            </linearGradient>
-          </defs>
-
-          {/* Soft light silver-white base */}
-          <rect width={CARD_WIDTH} height={CARD_HEIGHT} fill={`url(#${idPrefix}-bg)`} />
-
-          {/* Smooth glossy diagonal waves */}
-          <path
-            d="M 0 0 L 315 0 C 265 440, 215 980, 355 1540 C 395 1690, 445 1780, 500 1830 L 0 1830 Z"
-            fill={`url(#${idPrefix}-wave2)`}
-          />
-          <path
-            d="M 0 360 C 120 790, 170 1320, 310 1830 L 0 1830 Z"
-            fill="#d3dae2"
-            opacity="0.42"
-          />
-          <path
-            d="M 1080 180 C 860 320, 740 620, 820 980 C 890 1280, 995 1520, 1080 1650 Z"
-            fill={`url(#${idPrefix}-wave1)`}
-          />
-          <path
-            d="M 460 1830 C 710 1730, 930 1560, 1080 1360 L 1080 1830 Z"
-            fill="#d7dee6"
-            opacity="0.35"
-          />
-
-          {/* Top-Left Emerald Corner Accent with Metallic Gold Rim */}
-          <path
-            d="M 0 0 L 206 0 C 208 165, 138 308, 0 392 Z"
-            fill={`url(#${idPrefix}-gold-corner)`}
-          />
-          <path
-            d="M 0 0 L 172 0 C 174 148, 114 278, 0 356 Z"
-            fill="#032e2a"
-          />
-
-          {/* Bottom Metallic Gold Strip */}
-          <rect x="0" y="1818" width={CARD_WIDTH} height="102" fill={`url(#${idPrefix}-gold-bar)`} />
-          <text
-            x="540"
-            y="1882"
-            textAnchor="middle"
-            className="font-fortun-name"
-            fill="#03211e"
-            fontSize="38"
-            fontWeight="900"
-            letterSpacing="0.8"
-          >
-            {PRIMO_DEFAULTS.tagline}
-          </text>
-        </svg>
-      )}
-
-      {/* Custom/Official Background Image (behind photo when normal, or above photo when PNG top mask) */}
-      {activeBg && (
-        <img
-          src={activeBg}
-          alt="Fondo Tarjeta PRIMO CASH"
-          crossOrigin="anonymous"
-          style={{
-            position: 'absolute',
-            inset: 0,
-            width: '100%',
-            height: '100%',
-            objectFit: 'cover',
-            display: 'block',
-            zIndex: isTopMask ? 5 : 0,
-            pointerEvents: 'none',
-          }}
-        />
-      )}
-
-      {/* Circular Employee Photo — Positioned higher & larger than FORTUN, metallic gold rim */}
+      {/* Layer 2 (z-10): Circular Employee Photo with Metallic Gold Rim */}
       <div
         style={{
           position: 'absolute',
           left: (CARD_WIDTH - 696) / 2,
-          top: 104,
-          zIndex: isTopMask ? 1 : 2,
+          top: 102,
+          zIndex: 10,
         }}
       >
         <EmployeeAvatar
@@ -207,21 +117,41 @@ export const PrimoVerticalCard: React.FC<PrimoVerticalCardProps> = ({
         />
       </div>
 
-      {/* PRIMO CASH Medallion overlapping bottom-center of photo (hidden only when PNG top mask includes it) */}
-      {!isTopMask && (
+      {/* Layer 3 (z-20): Circular-cropped duplicate of the background aligned pixel-exact over the PRIMO CASH medallion */}
+      {!isCustomTopMask && (
         <div
+          aria-hidden="true"
           style={{
             position: 'absolute',
-            left: (CARD_WIDTH - 292) / 2,
-            top: 654,
-            zIndex: 6,
+            left: MEDALLION_LEFT,
+            top: MEDALLION_TOP,
+            width: MEDALLION_SIZE,
+            height: MEDALLION_SIZE,
+            borderRadius: '50%',
+            overflow: 'hidden',
+            zIndex: 20,
+            pointerEvents: 'none',
           }}
         >
-          <PrimoCashMedallion size={292} idPrefix={`${idPrefix}-med`} />
+          <img
+            src={activeBg}
+            alt=""
+            crossOrigin="anonymous"
+            style={{
+              position: 'absolute',
+              left: -MEDALLION_LEFT,
+              top: -MEDALLION_TOP,
+              width: CARD_WIDTH,
+              height: CARD_HEIGHT,
+              maxWidth: 'none',
+              objectFit: 'cover',
+              display: 'block',
+            }}
+          />
         </div>
       )}
 
-      {/* Name, Role, and Short Dark-Green Horizontal Divider */}
+      {/* Dynamic Foreground (z-30): Name, Role, Short Dark-Green Divider */}
       <div
         style={{
           position: 'absolute',
@@ -232,7 +162,7 @@ export const PrimoVerticalCard: React.FC<PrimoVerticalCardProps> = ({
           flexDirection: 'column',
           alignItems: 'center',
           textAlign: 'center',
-          zIndex: 10,
+          zIndex: 30,
         }}
       >
         <div
@@ -289,7 +219,7 @@ export const PrimoVerticalCard: React.FC<PrimoVerticalCardProps> = ({
           width: 4,
           height: 472,
           backgroundColor: '#032e2a',
-          zIndex: 10,
+          zIndex: 30,
         }}
       />
 
@@ -304,7 +234,7 @@ export const PrimoVerticalCard: React.FC<PrimoVerticalCardProps> = ({
           display: 'flex',
           alignItems: 'center',
           gap: 34,
-          zIndex: 10,
+          zIndex: 30,
         }}
       >
         <PrimoPhoneIcon size={54} />
@@ -343,7 +273,7 @@ export const PrimoVerticalCard: React.FC<PrimoVerticalCardProps> = ({
           display: 'flex',
           alignItems: 'center',
           gap: 34,
-          zIndex: 10,
+          zIndex: 30,
         }}
       >
         <PrimoEmailIcon size={54} />
@@ -374,7 +304,7 @@ export const PrimoVerticalCard: React.FC<PrimoVerticalCardProps> = ({
           display: 'flex',
           alignItems: 'center',
           gap: 34,
-          zIndex: 10,
+          zIndex: 30,
         }}
       >
         <PrimoLocationIcon size={54} />
@@ -408,7 +338,7 @@ export const PrimoVerticalCard: React.FC<PrimoVerticalCardProps> = ({
           display: 'flex',
           alignItems: 'center',
           gap: 34,
-          zIndex: 10,
+          zIndex: 30,
         }}
       >
         <PrimoWebIcon size={54} />

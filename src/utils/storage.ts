@@ -41,8 +41,8 @@ export const OFFICIAL_BRAND_ASSETS = {
 } as const;
 
 export const OFFICIAL_PRIMO_ASSETS = {
-  horizontalBg: `${import.meta.env.BASE_URL}assets/primo-fondo-firma-horizontal.png`,
-  verticalBg: `${import.meta.env.BASE_URL}assets/primo-fondo-tarjeta-vertical.png`,
+  horizontalBg: `${import.meta.env.BASE_URL}assets/primo-fondo-firma-horizontal.jpeg`,
+  verticalBg: `${import.meta.env.BASE_URL}assets/primo-fondo-tarjeta-vertical.jpeg`,
 } as const;
 
 export function getDefaultBrandAssets(): BrandAssets {

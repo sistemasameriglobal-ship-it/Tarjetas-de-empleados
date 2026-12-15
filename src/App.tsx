@@ -43,7 +43,6 @@ import {
   loadCustomOfficePresets,
   loadHistory,
   loadLastProfile,
-  OFFICIAL_PRIMO_ASSETS,
   saveBrandAssets,
   saveCustomOfficePresets,
   saveHistory,
@@ -80,10 +79,6 @@ export function App() {
     loadCustomOfficePresets()
   );
 
-  // Auto-detect optional official PRIMO CASH PNGs placed in public/assets/
-  const [officialPrimoHorizUrl, setOfficialPrimoHorizUrl] = useState<string | null>(null);
-  const [officialPrimoVertUrl, setOfficialPrimoVertUrl] = useState<string | null>(null);
-
   const [exportFormat, setExportFormat] = useState<ExportFormat>('png');
   const [exportScale, setExportScale] = useState<ExportScale>(2);
   const [exportingTarget, setExportingTarget] = useState<'none' | 'card' | 'sig' | 'both'>('none');
@@ -99,27 +94,6 @@ export function App() {
   useEffect(() => {
     saveLastProfile(profile);
   }, [profile]);
-
-  // Probe optional /assets/primo-fondo-*.png files (checking Content-Type to avoid Vite SPA fallback)
-  useEffect(() => {
-    let active = true;
-    const probeImage = async (url: string, setter: (v: string | null) => void) => {
-      try {
-        const res = await fetch(url, { method: 'HEAD' });
-        const contentType = res.headers.get('content-type') ?? '';
-        if (active && res.ok && contentType.startsWith('image/')) {
-          setter(url);
-        }
-      } catch {
-        // file not present — keep coded vector design
-      }
-    };
-    void probeImage(OFFICIAL_PRIMO_ASSETS.horizontalBg, setOfficialPrimoHorizUrl);
-    void probeImage(OFFICIAL_PRIMO_ASSETS.verticalBg, setOfficialPrimoVertUrl);
-    return () => {
-      active = false;
-    };
-  }, []);
 
   const brandOffices = useMemo(
     () =>
@@ -382,7 +356,6 @@ export function App() {
       <PrimoHorizontalSignature
         profile={profile}
         brandAssets={brandAssets}
-        officialBgUrl={officialPrimoHorizUrl}
         idPrefix={idPrefix}
       />
     ) : (
@@ -398,7 +371,6 @@ export function App() {
       <PrimoVerticalCard
         profile={profile}
         brandAssets={brandAssets}
-        officialBgUrl={officialPrimoVertUrl}
         idPrefix={idPrefix}
       />
     ) : (
@@ -906,8 +878,6 @@ export function App() {
           <BrandAssetsSection
             activeBrand={profile.brand}
             assets={brandAssets}
-            hasOfficialPrimoHorizontal={Boolean(officialPrimoHorizUrl)}
-            hasOfficialPrimoVertical={Boolean(officialPrimoVertUrl)}
             onChange={handleBrandAssetsChange}
             onRestoreOfficial={handleRestoreOfficialAssets}
           />

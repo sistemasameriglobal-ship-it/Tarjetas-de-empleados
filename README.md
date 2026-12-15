@@ -16,7 +16,7 @@ Aplicación web 100% local (client-side) con soporte **multi-marca** (**FORTUN**
 - **Privacidad y flujo rápido:** Estado inicial limpio sin datos personales precargados y botón **Limpiar formulario** para pasar rápidamente al siguiente empleado.
 - **Activos de Marca independientes:**
   - **FORTUN:** Fondos oficiales integrados desde `public/assets/fondo-firma-horizontal.jpeg` y `public/assets/fondo-tarjeta-vertical.jpeg`, con reemplazo temporal y restauración en 1 clic.
-  - **PRIMO CASH:** Diseño vectorial completo por defecto, compatible con `/assets/primo-fondo-firma-horizontal.png`, `/assets/primo-fondo-tarjeta-vertical.png` y carga manual independiente (incluyendo modo **máscara PNG superior** para la tarjeta vertical).
+  - **PRIMO CASH:** Fondos oficiales integrados desde `public/assets/primo-fondo-firma-horizontal.jpeg` y `public/assets/primo-fondo-tarjeta-vertical.jpeg` (con capa circular superior para que el medallón quede sobre la foto), más reemplazo temporal y restauración en 1 clic.
 - **Exportación en alta resolución:**
   - **FORTUN:** `Nombre_Apellido_Tarjeta.png` / `Nombre_Apellido_Firma.png`
   - **PRIMO CASH:** `Nombre_Apellido_PrimoCash_Tarjeta.png` / `Nombre_Apellido_PrimoCash_Firma.png`

@@ -1,7 +1,7 @@
 import React from 'react';
 import { BrandAssets, EmployeeProfile, PhoneLine } from '../../types';
 import { PRIMO_DEFAULTS } from '../../presets';
-import { PrimoCashMedallion } from '../brand/PrimoCashMedallion';
+import { OFFICIAL_PRIMO_ASSETS } from '../../utils/storage';
 import {
   PrimoEmailIcon,
   PrimoLocationIcon,
@@ -14,7 +14,6 @@ import { SIGNATURE_HEIGHT, SIGNATURE_WIDTH } from './HorizontalSignature';
 interface PrimoHorizontalSignatureProps {
   profile: EmployeeProfile;
   brandAssets: BrandAssets;
-  officialBgUrl?: string | null;
   idPrefix?: string;
 }
 
@@ -28,10 +27,8 @@ function formatPhoneText(line: PhoneLine): string {
 export const PrimoHorizontalSignature: React.FC<PrimoHorizontalSignatureProps> = ({
   profile,
   brandAssets,
-  officialBgUrl = null,
-  idPrefix = 'primo-sig',
 }) => {
-  const activeBg = brandAssets.primoCustomHorizontalBg ?? officialBgUrl;
+  const activeBg = brandAssets.primoCustomHorizontalBg ?? OFFICIAL_PRIMO_ASSETS.horizontalBg;
 
   const activePhones = profile.phones.filter((p) => p.number.trim().length > 0);
   const isPhonePlaceholder = activePhones.length === 0;
@@ -53,7 +50,8 @@ export const PrimoHorizontalSignature: React.FC<PrimoHorizontalSignatureProps> =
   const emailLen = displayEmail.trim().length;
   const emailFontSize = emailLen > 28 ? 18 : emailLen > 23 ? 20 : 21.5;
 
-  const phoneFontSize = totalPhoneLines >= 4 ? 15.5 : totalPhoneLines === 3 ? 17.5 : totalPhoneLines === 2 ? 19 : 21;
+  const phoneFontSize =
+    totalPhoneLines >= 4 ? 15.5 : totalPhoneLines === 3 ? 17.5 : totalPhoneLines === 2 ? 19 : 21;
   const phoneLineHeight = totalPhoneLines >= 3 ? 1.18 : 1.26;
 
   // Exact PRIMO CASH order: 1. Phone, 2. Email, 3. Address, 4. Website (NO vertical separator)
@@ -74,124 +72,45 @@ export const PrimoHorizontalSignature: React.FC<PrimoHorizontalSignatureProps> =
         boxSizing: 'border-box',
       }}
     >
-      {/* Background: custom/official PRIMO CASH horizontal image OR coded SVG */}
-      {activeBg ? (
-        <img
-          src={activeBg}
-          alt="Fondo Firma PRIMO CASH"
-          crossOrigin="anonymous"
-          style={{
-            position: 'absolute',
-            inset: 0,
-            width: '100%',
-            height: '100%',
-            objectFit: 'cover',
-            display: 'block',
-            zIndex: 0,
-          }}
-        />
-      ) : (
-        <svg
-          width={SIGNATURE_WIDTH}
-          height={SIGNATURE_HEIGHT}
-          viewBox={`0 0 ${SIGNATURE_WIDTH} ${SIGNATURE_HEIGHT}`}
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-          style={{ position: 'absolute', inset: 0, display: 'block', zIndex: 0 }}
-        >
-          <defs>
-            <linearGradient id={`${idPrefix}-bg`} x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#fafbfc" />
-              <stop offset="55%" stopColor="#eef1f5" />
-              <stop offset="100%" stopColor="#dfe5ec" />
-            </linearGradient>
+      {/* Official PRIMO CASH horizontal background (includes left green/gold curve, bottom gold strip, and right medallion) */}
+      <img
+        src={activeBg}
+        alt="Fondo Firma PRIMO CASH"
+        crossOrigin="anonymous"
+        style={{
+          position: 'absolute',
+          inset: 0,
+          width: SIGNATURE_WIDTH,
+          height: SIGNATURE_HEIGHT,
+          objectFit: 'fill',
+          display: 'block',
+          zIndex: 0,
+        }}
+      />
 
-            <linearGradient id={`${idPrefix}-gold-curve`} x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#b98a2d" />
-              <stop offset="45%" stopColor="#f6e496" />
-              <stop offset="100%" stopColor="#c59636" />
-            </linearGradient>
-
-            <linearGradient id={`${idPrefix}-gold-bar`} x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#c49435" />
-              <stop offset="22%" stopColor="#f7e69b" />
-              <stop offset="50%" stopColor="#d4a644" />
-              <stop offset="78%" stopColor="#f5e393" />
-              <stop offset="100%" stopColor="#be8f2e" />
-            </linearGradient>
-          </defs>
-
-          {/* Soft light silver-white base */}
-          <rect width={SIGNATURE_WIDTH} height={SIGNATURE_HEIGHT} fill={`url(#${idPrefix}-bg)`} />
-
-          {/* Smooth curved glossy gray waves */}
-          <path
-            d="M 880 0 C 1180 0, 1280 120, 1210 210 C 1135 305, 920 330, 740 330 L 1600 330 L 1600 0 Z"
-            fill="#d9e0e8"
-            opacity="0.45"
-          />
-          <path
-            d="M 1120 330 C 1290 270, 1470 155, 1600 38 L 1600 330 Z"
-            fill="#ffffff"
-            opacity="0.55"
-          />
-
-          {/* Left Dark Emerald Panel with Metallic Gold Curved Edge */}
-          <path
-            d="M 0 0 L 266 0 C 312 118, 286 248, 200 330 L 0 330 Z"
-            fill={`url(#${idPrefix}-gold-curve)`}
-          />
-          <path
-            d="M 0 0 L 228 0 C 276 116, 256 244, 174 330 L 0 330 Z"
-            fill="#032e2a"
-          />
-
-          {/* Bottom-Right Dark Emerald Corner Accent */}
-          <path
-            d="M 1514 330 C 1556 296, 1584 260, 1600 226 L 1600 330 Z"
-            fill="#032e2a"
-          />
-
-          {/* Full-width Bottom Metallic Gold Strip */}
-          <rect x="0" y="330" width={SIGNATURE_WIDTH} height="50" fill={`url(#${idPrefix}-gold-bar)`} />
-          <text
-            x="800"
-            y="364"
-            textAnchor="middle"
-            className="font-fortun-name"
-            fill="#03211e"
-            fontSize="27"
-            fontWeight="900"
-            letterSpacing="0.8"
-          >
-            {PRIMO_DEFAULTS.tagline}
-          </text>
-        </svg>
-      )}
-
-      {/* Left: Circular Employee Photo with Metallic Gold Rim (respecting margin above gold bar) */}
+      {/* Left: Circular Employee Photo with Metallic Gold Rim (aligned over left emerald/gold curve, clear margin above gold bar) */}
       <div
         style={{
           position: 'absolute',
-          left: 64,
-          top: 38,
-          zIndex: 2,
+          left: 60,
+          top: 34,
+          zIndex: 10,
         }}
       >
         <EmployeeAvatar
           photo={profile.photo}
-          size={258}
+          size={262}
           borderWidth={10}
           borderStyle="gold-metallic"
           fullName={profile.fullName}
         />
       </div>
 
-      {/* Center-Left: Name, Role, and Short Dark-Green Line */}
+      {/* Center-Left: Name, Role, and Short Dark-Green Line (centered cleanly in white zone) */}
       <div
         style={{
           position: 'absolute',
-          left: 340,
+          left: 344,
           top: 44,
           width: 530,
           height: 248,
@@ -200,7 +119,7 @@ export const PrimoHorizontalSignature: React.FC<PrimoHorizontalSignatureProps> =
           alignItems: 'center',
           justifyContent: 'center',
           textAlign: 'center',
-          zIndex: 2,
+          zIndex: 10,
         }}
       >
         <div
@@ -248,19 +167,19 @@ export const PrimoHorizontalSignature: React.FC<PrimoHorizontalSignatureProps> =
         />
       </div>
 
-      {/* Center-Right: 4 Contact Blocks (NO vertical line, solid dark-green icons, black text) */}
+      {/* Center-Right: 4 Contact Blocks (NO vertical separator, ends cleanly before right medallion at x=1328) */}
       {/* 1. Phone(s) */}
       <div
         style={{
           position: 'absolute',
-          left: 922,
+          left: 916,
           top: rowY.phone,
           transform: 'translateY(-50%)',
-          width: 390,
+          width: 392,
           display: 'flex',
           alignItems: 'center',
           gap: 20,
-          zIndex: 2,
+          zIndex: 10,
         }}
       >
         <PrimoPhoneIcon size={29} />
@@ -292,14 +211,14 @@ export const PrimoHorizontalSignature: React.FC<PrimoHorizontalSignatureProps> =
       <div
         style={{
           position: 'absolute',
-          left: 922,
+          left: 916,
           top: rowY.email,
           transform: 'translateY(-50%)',
-          width: 390,
+          width: 392,
           display: 'flex',
           alignItems: 'center',
           gap: 20,
-          zIndex: 2,
+          zIndex: 10,
         }}
       >
         <PrimoEmailIcon size={29} />
@@ -323,14 +242,14 @@ export const PrimoHorizontalSignature: React.FC<PrimoHorizontalSignatureProps> =
       <div
         style={{
           position: 'absolute',
-          left: 922,
+          left: 916,
           top: rowY.address,
           transform: 'translateY(-50%)',
-          width: 390,
+          width: 392,
           display: 'flex',
           alignItems: 'center',
           gap: 20,
-          zIndex: 2,
+          zIndex: 10,
         }}
       >
         <PrimoLocationIcon size={29} />
@@ -356,14 +275,14 @@ export const PrimoHorizontalSignature: React.FC<PrimoHorizontalSignatureProps> =
       <div
         style={{
           position: 'absolute',
-          left: 922,
+          left: 916,
           top: rowY.web,
           transform: 'translateY(-50%)',
-          width: 390,
+          width: 392,
           display: 'flex',
           alignItems: 'center',
           gap: 20,
-          zIndex: 2,
+          zIndex: 10,
         }}
       >
         <PrimoWebIcon size={29} />
@@ -380,20 +299,6 @@ export const PrimoHorizontalSignature: React.FC<PrimoHorizontalSignatureProps> =
           {profile.website || PRIMO_DEFAULTS.website}
         </div>
       </div>
-
-      {/* Right: Large PRIMO CASH Medallion (auto-hidden when custom/official horizontal background is loaded) */}
-      {!activeBg && (
-        <div
-          style={{
-            position: 'absolute',
-            left: 1326,
-            top: 62,
-            zIndex: 2,
-          }}
-        >
-          <PrimoCashMedallion size={208} idPrefix={`${idPrefix}-med`} />
-        </div>
-      )}
     </div>
   );
 };

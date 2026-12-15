@@ -6,8 +6,6 @@ import { readFileAsDataUrl } from '../../utils/exportImage';
 interface BrandAssetsSectionProps {
   activeBrand: BrandId;
   assets: BrandAssets;
-  hasOfficialPrimoHorizontal: boolean;
-  hasOfficialPrimoVertical: boolean;
   onChange: (next: BrandAssets) => void;
   onRestoreOfficial: (brand: BrandId) => void;
 }
@@ -15,8 +13,6 @@ interface BrandAssetsSectionProps {
 export const BrandAssetsSection: React.FC<BrandAssetsSectionProps> = ({
   activeBrand,
   assets,
-  hasOfficialPrimoHorizontal,
-  hasOfficialPrimoVertical,
   onChange,
   onRestoreOfficial,
 }) => {
@@ -70,7 +66,7 @@ export const BrandAssetsSection: React.FC<BrandAssetsSectionProps> = ({
                 : 'bg-emerald-500/15 text-emerald-300'
             }`}
           >
-            {hasCustomForActive ? 'Personalizado' : isFortun ? 'Oficiales' : 'Por defecto'}
+            {hasCustomForActive ? 'Personalizado' : 'Oficiales'}
           </span>
         </span>
         {open ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
@@ -189,8 +185,8 @@ export const BrandAssetsSection: React.FC<BrandAssetsSectionProps> = ({
       {open && !isFortun && (
         <div className="space-y-3 border-t border-slate-800/80 px-4 py-3.5 text-xs">
           <p className="text-slate-400 leading-relaxed">
-            Fondos independientes de <strong>PRIMO CASH</strong> (no afectan a FORTUN). Compatible con archivos en{' '}
-            <code className="text-slate-300">/assets/primo-fondo-*.png</code> o carga manual aquí.
+            Los fondos oficiales de <strong>PRIMO CASH</strong> se cargan automáticamente desde{' '}
+            <code className="text-slate-300">public/assets/</code> con el medallón en capa superior. Estos activos son independientes de FORTUN.
           </p>
 
           {/* PRIMO CASH Horizontal Background */}
@@ -201,10 +197,8 @@ export const BrandAssetsSection: React.FC<BrandAssetsSectionProps> = ({
               </div>
               <div className="text-[11px] text-slate-500 truncate">
                 {assets.primoCustomHorizontalBg
-                  ? 'Personalizado (oculta medallón derecho)'
-                  : hasOfficialPrimoHorizontal
-                    ? 'Activo: /assets/primo-fondo-firma-horizontal.png'
-                    : 'Diseño vectorial PRIMO CASH activo'}
+                  ? 'Usando fondo temporal personalizado'
+                  : 'Activo: /assets/primo-fondo-firma-horizontal.jpeg'}
               </div>
             </div>
             <div className="flex shrink-0 items-center gap-1.5">
@@ -213,14 +207,14 @@ export const BrandAssetsSection: React.FC<BrandAssetsSectionProps> = ({
                   type="button"
                   onClick={() => onChange({ ...assets, primoCustomHorizontalBg: null })}
                   className="rounded-md border border-slate-700 px-2 py-1 text-[11px] text-slate-300 hover:bg-slate-800 transition"
-                  title="Quitar fondo personalizado"
+                  title="Volver al fondo oficial horizontal"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                 </button>
               )}
               <label className="inline-flex cursor-pointer items-center gap-1 rounded-md bg-slate-800 px-2.5 py-1.5 text-[11px] font-medium text-slate-200 hover:bg-slate-700 transition">
                 <Upload className="h-3.5 w-3.5" />
-                {assets.primoCustomHorizontalBg ? 'Cambiar' : 'Cargar'}
+                {assets.primoCustomHorizontalBg ? 'Cambiar' : 'Reemplazar'}
                 <input
                   type="file"
                   accept="image/*"
@@ -243,10 +237,8 @@ export const BrandAssetsSection: React.FC<BrandAssetsSectionProps> = ({
                 </div>
                 <div className="text-[11px] text-slate-500 truncate">
                   {assets.primoCustomVerticalBg
-                    ? 'Usando fondo personalizado'
-                    : hasOfficialPrimoVertical
-                      ? 'Activo: /assets/primo-fondo-tarjeta-vertical.png'
-                      : 'Diseño vectorial PRIMO CASH activo'}
+                    ? 'Usando fondo temporal personalizado'
+                    : 'Activo: /assets/primo-fondo-tarjeta-vertical.jpeg'}
                 </div>
               </div>
               <div className="flex shrink-0 items-center gap-1.5">
@@ -255,14 +247,14 @@ export const BrandAssetsSection: React.FC<BrandAssetsSectionProps> = ({
                     type="button"
                     onClick={() => onChange({ ...assets, primoCustomVerticalBg: null })}
                     className="rounded-md border border-slate-700 px-2 py-1 text-[11px] text-slate-300 hover:bg-slate-800 transition"
-                    title="Quitar fondo personalizado"
+                    title="Volver al fondo oficial vertical"
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
                   </button>
                 )}
                 <label className="inline-flex cursor-pointer items-center gap-1 rounded-md bg-slate-800 px-2.5 py-1.5 text-[11px] font-medium text-slate-200 hover:bg-slate-700 transition">
                   <Upload className="h-3.5 w-3.5" />
-                  {assets.primoCustomVerticalBg ? 'Cambiar' : 'Cargar'}
+                  {assets.primoCustomVerticalBg ? 'Cambiar' : 'Reemplazar'}
                   <input
                     type="file"
                     accept="image/*"
@@ -276,19 +268,21 @@ export const BrandAssetsSection: React.FC<BrandAssetsSectionProps> = ({
               </div>
             </div>
 
-            <label className="flex cursor-pointer items-start gap-2 border-t border-slate-800/80 pt-2 text-[11px] text-slate-400 hover:text-slate-300 transition">
-              <input
-                type="checkbox"
-                checked={assets.primoVerticalBgIsTopMask}
-                onChange={(e) =>
-                  onChange({ ...assets, primoVerticalBgIsTopMask: e.target.checked })
-                }
-                className="mt-0.5 h-3.5 w-3.5 rounded border-slate-700 bg-slate-900 accent-emerald-500"
-              />
-              <span>
-                El fondo ya incluye el logo / Usar como máscara superior (PNG transparente)
-              </span>
-            </label>
+            {assets.primoCustomVerticalBg && (
+              <label className="flex cursor-pointer items-start gap-2 border-t border-slate-800/80 pt-2 text-[11px] text-slate-400 hover:text-slate-300 transition">
+                <input
+                  type="checkbox"
+                  checked={assets.primoVerticalBgIsTopMask}
+                  onChange={(e) =>
+                    onChange({ ...assets, primoVerticalBgIsTopMask: e.target.checked })
+                  }
+                  className="mt-0.5 h-3.5 w-3.5 rounded border-slate-700 bg-slate-900 accent-emerald-500"
+                />
+                <span>
+                  El fondo personalizado es PNG transparente / Usar como máscara superior completa
+                </span>
+              </label>
+            )}
           </div>
 
           <button
@@ -297,7 +291,7 @@ export const BrandAssetsSection: React.FC<BrandAssetsSectionProps> = ({
             className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-slate-700/80 bg-slate-900/80 py-2 text-[11px] font-medium text-slate-300 hover:border-emerald-500/50 hover:text-white transition"
           >
             <RotateCcw className="h-3.5 w-3.5 text-emerald-400" />
-            Restaurar fondos PRIMO CASH
+            Restaurar fondos oficiales (PRIMO CASH)
           </button>
         </div>
       )}

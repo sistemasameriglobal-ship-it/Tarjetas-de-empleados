@@ -111,3 +111,21 @@ Registro cronológico de decisiones de arquitectura, diseño visual y cambios im
 - Separados en `BrandAssets` (`src/types.ts`, `src/utils/storage.ts` y `src/components/editor/BrandAssetsModal.tsx`) los fondos de **FORTUN** y **PRIMO CASH** para que nunca se sobrescriban entre sí.
 - Detección automática en `App.tsx` de fondos opcionales `/assets/primo-fondo-firma-horizontal.png` y `/assets/primo-fondo-tarjeta-vertical.png` (validando cabecera `Content-Type: image/*`), además de carga manual y restauración por marca.
 - Exportación diferenciada: `Nombre_Apellido_PrimoCash_Tarjeta.png` y `Nombre_Apellido_PrimoCash_Firma.png` (con fondo de exportación claro `#f3f5f8` en modo PRIMO CASH).
+
+---
+
+## 2026-12-15 — Integración Permanente de Fondos Oficiales PRIMO CASH y Capa Superior del Medallón (v2.1.0)
+
+### Fondos oficiales integrados desde `public/assets/`
+- Integrados como fondos por defecto de PRIMO CASH (`OFFICIAL_PRIMO_ASSETS` en `src/utils/storage.ts`):
+  - `public/assets/primo-fondo-tarjeta-vertical.jpeg` (`900×1600`, proporción 9:16 exacta).
+  - `public/assets/primo-fondo-firma-horizontal.jpeg` (`1514×350`).
+- Eliminada toda duplicación de adornos codificados (medallón SVG, franja dorada inferior y curvas) en `PrimoVerticalCard.tsx` y `PrimoHorizontalSignature.tsx`; solo se renderizan las capas dinámicas del empleado sobre los fondos oficiales.
+
+### Arquitectura de 3 capas para el medallón en Tarjeta Vertical PRIMO CASH
+- En `PrimoVerticalCard.tsx`, se midió exactamente el bounding box del medallón en `primo-fondo-tarjeta-vertical.jpeg` (`left: 393px`, `top: 650px`, `292×292px` en coordenadas `1080×1920`) para aplicar el recorte circular sin editar PNG:
+  1. **Capa base (`z-0`):** Imagen completa `/assets/primo-fondo-tarjeta-vertical.jpeg`.
+  2. **Capa media (`z-10`):** Foto circular del empleado (`696px`, `top: 102px`) con borde dorado metálico (`14px`).
+  3. **Capa superior (`z-20`):** Ventana circular (`border-radius: 50%`, `overflow: hidden`) posicionada en `(393, 650, 292×292)` con un duplicado de la misma imagen desplazado en `(-393, -650)`, manteniendo el medallón oficial nítido sobre la foto tanto en la vista previa como al exportar con `html-to-image` (todas las `<img>` se convierten a Base64 en `prepareImagesForExport()`).
+- En `PrimoHorizontalSignature.tsx`, el fondo oficial se ajusta sin recorte (`objectFit: 'fill'`), la foto circular (`262px`, `left: 60`, `top: 34`) queda alineada sobre la curva verde/dorada izquierda respetando el margen sobre la franja dorada inferior, y los bloques de Nombre/Cargo (`left: 344`) y 4 datos de contacto (`left: 916..1308`) quedan centrados en el área blanca antes del medallón derecho (`x = 1328`).
+- Mantenido el botón **"Restaurar fondos oficiales (PRIMO CASH)"** en `BrandAssetsSection`.
