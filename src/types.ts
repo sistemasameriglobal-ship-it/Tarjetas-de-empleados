@@ -1,3 +1,5 @@
+export type BrandId = 'fortun' | 'primo-cash';
+
 export type VariantId = 'closing' | 'advisor-multi' | 'advisor-compact';
 
 export interface PhoneLine {
@@ -16,6 +18,7 @@ export interface PhotoSettings {
 
 export interface EmployeeProfile {
   id: string;
+  brand: BrandId;
   variant: VariantId;
   fullName: string;
   role: string;
@@ -30,9 +33,14 @@ export interface EmployeeProfile {
 }
 
 export interface BrandAssets {
+  // FORTUN
   customHorizontalBg: string | null;
   customVerticalBg: string | null;
   horizontalBgIncludesWordmark: boolean;
+  // PRIMO CASH
+  primoCustomHorizontalBg: string | null;
+  primoCustomVerticalBg: string | null;
+  primoVerticalBgIsTopMask: boolean;
 }
 
 export interface OfficePreset {

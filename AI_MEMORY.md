@@ -82,3 +82,32 @@ Registro cronológico de decisiones de arquitectura, diseño visual y cambios im
 - `handleSelectVariant` y `adaptPhonesToVariant()` ajustan únicamente la estructura de la variante (cantidad de líneas de teléfono, WhatsApp, formato `+1` y visibilidad del correo en la tarjeta) sin sobrescribir datos personales ya ingresados.
 - `HorizontalSignature.tsx` y `VerticalCard.tsx` muestran textos de ejemplo genéricos sutiles (`Nombre Apellido`, `Cargo`, `correo@fortunadvance.com` y líneas de teléfono acordes a la variante) cuando los campos están vacíos, reemplazándose en vivo al escribir.
 - Añadido botón discreto **"Limpiar formulario"** en el panel de **Información del Empleado** para vaciar Foto, Nombre, Teléfonos y Correo al pasar al siguiente empleado sin alterar fondos, sitio web ni dirección.
+
+---
+
+## 2026-12-15 — Soporte Multi-Marca: FORTUN + PRIMO CASH (v2.0.0)
+
+### Arquitectura Multi-Marca
+- Añadido `BrandId = 'fortun' | 'primo-cash'` en `src/types.ts` y campo `brand` en `EmployeeProfile` (con fallback automático a `'fortun'` para registros previos en `localStorage`).
+- Agregado **Selector de Marca / Empresa** en la parte superior del panel de control (`src/App.tsx`):
+  - Al cambiar entre **FORTUN** y **PRIMO CASH**, se conservan intactos los datos ya escritos del empleado (Foto, Nombre, Cargo, Teléfonos y Correo) y se actualizan automáticamente los presets corporativos (Sitio web y Dirección).
+  - Las 3 variantes actuales de FORTUN se mantienen intactas y separadas de la plantilla PRIMO CASH.
+  - Cero datos personales hardcodeados de empleados en ninguna de las dos marcas.
+
+### Plantillas PRIMO CASH
+- **Componentes de marca:**
+  - `src/components/brand/PrimoCashMedallion.tsx`: Medallón circular vectorial en verde esmeralda (`#032e2a`), borde dorado metálico, escudo verde con león blanco, ondas y tipografía `PRIMO / CASH`.
+  - `src/components/brand/PrimoContactIcons.tsx`: Íconos sólidos en `#032e2a` sin círculos (Teléfono, Correo, Pin de Dirección y Globo Web).
+  - `src/components/renderers/EmployeeAvatar.tsx`: Añadido modo `borderStyle="gold-metallic"` (borde dorado metálico sin glow blanco) manteniendo `white-glow` por defecto para FORTUN.
+- **Tarjeta Digital Vertical (`src/components/renderers/PrimoVerticalCard.tsx`, `1080×1920 px`):**
+  - Fondo claro plateado con ondas, esquina superior izquierda verde esmeralda con ribete dorado y franja dorada metálica inferior (`“WHEN BANKS SAY NO, WE SAY YES”`).
+  - Foto circular más alta (`top: 104px`, `696px`) con borde dorado y medallón PRIMO CASH superpuesto en la parte inferior central (`z-index` superior al de la foto).
+  - Nombre en serif negra bold, cargo en serif negra regular, divisor horizontal verde corto, línea vertical recta verde sin nodos e íconos/datos en orden exacto: **Teléfono → Correo → Dirección → Sitio Web** (`1450 NW 8TH AVENUE / SUITE 210, DORAL, FL 33172`, `www.primo.cash`).
+  - Soporte para switch **"El fondo ya incluye el logo / Usar como máscara superior (PNG transparente)"**: coloca la foto detrás del PNG transparente (`zIndex: 1` vs `zIndex: 5`) y oculta el medallón vectorial para que la foto nunca cubra el medallón del PNG.
+- **Firma de Correo Horizontal (`src/components/renderers/PrimoHorizontalSignature.tsx`, `1600×380 px`):**
+  - Fondo claro con bloque verde/dorado izquierdo, acento verde inferior derecho, franja dorada inferior completa, foto circular con borde dorado respetando el margen inferior, bloque tipográfico central-izquierdo, 4 bloques de contacto **sin línea vertical separadora** en el mismo orden exacto y medallón derecho (oculto automáticamente al cargar fondo horizontal).
+
+### Activos Independientes y Exportación
+- Separados en `BrandAssets` (`src/types.ts`, `src/utils/storage.ts` y `src/components/editor/BrandAssetsModal.tsx`) los fondos de **FORTUN** y **PRIMO CASH** para que nunca se sobrescriban entre sí.
+- Detección automática en `App.tsx` de fondos opcionales `/assets/primo-fondo-firma-horizontal.png` y `/assets/primo-fondo-tarjeta-vertical.png` (validando cabecera `Content-Type: image/*`), además de carga manual y restauración por marca.
+- Exportación diferenciada: `Nombre_Apellido_PrimoCash_Tarjeta.png` y `Nombre_Apellido_PrimoCash_Firma.png` (con fondo de exportación claro `#f3f5f8` en modo PRIMO CASH).

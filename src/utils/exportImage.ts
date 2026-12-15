@@ -85,7 +85,8 @@ export async function exportNodeAsImage(
   width: number,
   height: number,
   format: ExportFormat = 'png',
-  pixelRatio: ExportScale = 2
+  pixelRatio: ExportScale = 2,
+  backgroundColor = '#000208'
 ): Promise<void> {
   if (document.fonts && document.fonts.ready) {
     await document.fonts.ready;
@@ -98,7 +99,7 @@ export async function exportNodeAsImage(
       width,
       height,
       pixelRatio,
-      backgroundColor: '#000208',
+      backgroundColor,
       cacheBust: false,
       skipAutoScale: true,
       style: {

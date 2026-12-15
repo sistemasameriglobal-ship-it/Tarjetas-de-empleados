@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookmarkPlus,
+  Building2,
   Check,
   Download,
   Eraser,
@@ -14,6 +15,7 @@ import {
 } from 'lucide-react';
 import {
   BrandAssets,
+  BrandId,
   EmployeeProfile,
   ExportFormat,
   ExportScale,
@@ -22,19 +24,26 @@ import {
   VariantId,
 } from './types';
 import {
+  adaptPhonesForBrand,
   adaptPhonesToVariant,
+  createEmptyPrimoPhones,
   createInitialProfile,
   OFFICE_PRESETS,
+  PRIMO_DEFAULTS,
+  PRIMO_OFFICE_PRESETS,
+  PRIMO_ROLE_PRESETS,
+  PRIMO_WEBSITE_PRESETS,
   ROLE_PRESETS,
   VARIANT_CONFIGS,
   WEBSITE_PRESETS,
 } from './presets';
 import {
-  clearBrandAssets,
+  clearBrandAssetsForBrand,
   loadBrandAssets,
   loadCustomOfficePresets,
   loadHistory,
   loadLastProfile,
+  OFFICIAL_PRIMO_ASSETS,
   saveBrandAssets,
   saveCustomOfficePresets,
   saveHistory,
@@ -42,6 +51,7 @@ import {
 } from './utils/storage';
 import { exportNodeAsImage, sanitizeFilename } from './utils/exportImage';
 import { FortunLionLogo } from './components/brand/FortunLionLogo';
+import { PrimoCashMedallion } from './components/brand/PrimoCashMedallion';
 import {
   HorizontalSignature,
   SIGNATURE_HEIGHT,
@@ -52,6 +62,8 @@ import {
   CARD_WIDTH,
   VerticalCard,
 } from './components/renderers/VerticalCard';
+import { PrimoHorizontalSignature } from './components/renderers/PrimoHorizontalSignature';
+import { PrimoVerticalCard } from './components/renderers/PrimoVerticalCard';
 import { PhotoCropControl } from './components/editor/PhotoCropControl';
 import { BrandAssetsSection } from './components/editor/BrandAssetsModal';
 import { ScaledPreviewFrame } from './components/preview/ScaledPreviewFrame';
@@ -60,13 +72,17 @@ import { ZoomPreviewModal } from './components/preview/ZoomPreviewModal';
 export function App() {
   const [profile, setProfile] = useState<EmployeeProfile>(() => {
     const saved = loadLastProfile();
-    return saved ?? createInitialProfile('closing');
+    return saved ?? createInitialProfile('closing', 'fortun');
   });
   const [brandAssets, setBrandAssets] = useState<BrandAssets>(() => loadBrandAssets());
   const [history, setHistory] = useState<EmployeeProfile[]>(() => loadHistory());
   const [customOffices, setCustomOffices] = useState<OfficePreset[]>(() =>
     loadCustomOfficePresets()
   );
+
+  // Auto-detect optional official PRIMO CASH PNGs placed in public/assets/
+  const [officialPrimoHorizUrl, setOfficialPrimoHorizUrl] = useState<string | null>(null);
+  const [officialPrimoVertUrl, setOfficialPrimoVertUrl] = useState<string | null>(null);
 
   const [exportFormat, setExportFormat] = useState<ExportFormat>('png');
   const [exportScale, setExportScale] = useState<ExportScale>(2);
@@ -77,21 +93,70 @@ export function App() {
   const sigExportRef = useRef<HTMLDivElement>(null);
   const cardExportRef = useRef<HTMLDivElement>(null);
 
+  const isPrimo = profile.brand === 'primo-cash';
+
   // Persist current profile automatically
   useEffect(() => {
     saveLastProfile(profile);
   }, [profile]);
 
-  const allOffices = useMemo(
-    () => [...OFFICE_PRESETS, ...customOffices],
-    [customOffices]
+  // Probe optional /assets/primo-fondo-*.png files (checking Content-Type to avoid Vite SPA fallback)
+  useEffect(() => {
+    let active = true;
+    const probeImage = async (url: string, setter: (v: string | null) => void) => {
+      try {
+        const res = await fetch(url, { method: 'HEAD' });
+        const contentType = res.headers.get('content-type') ?? '';
+        if (active && res.ok && contentType.startsWith('image/')) {
+          setter(url);
+        }
+      } catch {
+        // file not present — keep coded vector design
+      }
+    };
+    void probeImage(OFFICIAL_PRIMO_ASSETS.horizontalBg, setOfficialPrimoHorizUrl);
+    void probeImage(OFFICIAL_PRIMO_ASSETS.verticalBg, setOfficialPrimoVertUrl);
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const brandOffices = useMemo(
+    () =>
+      isPrimo
+        ? [...PRIMO_OFFICE_PRESETS, ...customOffices]
+        : [...OFFICE_PRESETS, ...customOffices],
+    [isPrimo, customOffices]
   );
+
+  const brandWebsites = isPrimo ? PRIMO_WEBSITE_PRESETS : WEBSITE_PRESETS;
+  const brandRoles = isPrimo ? PRIMO_ROLE_PRESETS : ROLE_PRESETS;
 
   const flashStatus = (msg: string) => {
     setStatusMessage(msg);
     window.setTimeout(() => {
       setStatusMessage((curr) => (curr === msg ? null : curr));
     }, 3200);
+  };
+
+  const handleSelectBrand = (nextBrand: BrandId) => {
+    if (nextBrand === profile.brand) return;
+    setProfile((prev) => {
+      const cfg = VARIANT_CONFIGS[prev.variant];
+      const switchingToPrimo = nextBrand === 'primo-cash';
+      return {
+        ...prev,
+        brand: nextBrand,
+        // Preserve employee's personal info (photo, fullName, role, phones, email)
+        phones: adaptPhonesForBrand(prev.phones, nextBrand, prev.variant),
+        // Switch corporate defaults automatically to selected brand
+        website: switchingToPrimo ? PRIMO_DEFAULTS.website : cfg.defaultWebsite,
+        addressLine1: switchingToPrimo ? PRIMO_DEFAULTS.addressLine1 : cfg.defaultAddressLine1,
+        addressLine2: switchingToPrimo ? PRIMO_DEFAULTS.addressLine2 : cfg.defaultAddressLine2,
+        showEmailOnCard: switchingToPrimo ? true : cfg.defaultShowEmailOnCard,
+        updatedAt: Date.now(),
+      };
+    });
   };
 
   const handleSelectVariant = (variant: VariantId) => {
@@ -116,7 +181,10 @@ export function App() {
       ...prev,
       fullName: '',
       email: '',
-      phones: VARIANT_CONFIGS[prev.variant].createEmptyPhones(),
+      phones:
+        prev.brand === 'primo-cash'
+          ? createEmptyPrimoPhones()
+          : VARIANT_CONFIGS[prev.variant].createEmptyPhones(),
       photo: {
         src: null,
         zoom: 1,
@@ -161,7 +229,7 @@ export function App() {
     const l1 = profile.addressLine1.trim();
     const l2 = profile.addressLine2.trim();
     if (!l1 && !l2) return;
-    const exists = allOffices.some(
+    const exists = brandOffices.some(
       (o) =>
         o.addressLine1.toLowerCase() === l1.toLowerCase() &&
         o.addressLine2.toLowerCase() === l2.toLowerCase()
@@ -192,13 +260,18 @@ export function App() {
     }
   };
 
-  const handleRestoreOfficialAssets = () => {
-    const defaults = clearBrandAssets();
-    setBrandAssets(defaults);
-    flashStatus('Fondos oficiales de FORTUN restaurados.');
+  const handleRestoreOfficialAssets = (brand: BrandId) => {
+    const next = clearBrandAssetsForBrand(brandAssets, brand);
+    setBrandAssets(next);
+    flashStatus(
+      brand === 'fortun'
+        ? 'Fondos oficiales de FORTUN restaurados.'
+        : 'Fondos por defecto de PRIMO CASH restaurados.'
+    );
   };
 
   const recordInHistory = (item: EmployeeProfile) => {
+    if (!item.fullName.trim()) return;
     const entry: EmployeeProfile = {
       ...item,
       id: `${sanitizeFilename(item.fullName)}-${Date.now()}`,
@@ -206,7 +279,11 @@ export function App() {
     };
     setHistory((prev) => {
       const deduped = prev.filter(
-        (h) => h.fullName.trim().toLowerCase() !== item.fullName.trim().toLowerCase()
+        (h) =>
+          !(
+            h.fullName.trim().toLowerCase() === item.fullName.trim().toLowerCase() &&
+            (h.brand ?? 'fortun') === item.brand
+          )
       );
       const next = [entry, ...deduped].slice(0, 10);
       saveHistory(next);
@@ -214,18 +291,26 @@ export function App() {
     });
   };
 
+  const getFilenamePrefix = () => {
+    const cleanName = sanitizeFilename(profile.fullName);
+    return isPrimo ? `${cleanName}_PrimoCash` : cleanName;
+  };
+
+  const exportBgColor = isPrimo ? '#f3f5f8' : '#000208';
+
   const handleExportCard = async () => {
     if (!cardExportRef.current || exportingTarget !== 'none') return;
     setExportingTarget('card');
     try {
-      const base = `${sanitizeFilename(profile.fullName)}_Tarjeta`;
+      const base = `${getFilenamePrefix()}_Tarjeta`;
       await exportNodeAsImage(
         cardExportRef.current,
         base,
         CARD_WIDTH,
         CARD_HEIGHT,
         exportFormat,
-        exportScale
+        exportScale,
+        exportBgColor
       );
       recordInHistory(profile);
       flashStatus(`Descargada ${base}.${exportFormat === 'jpeg' ? 'jpg' : 'png'} (${exportScale}x)`);
@@ -240,14 +325,15 @@ export function App() {
     if (!sigExportRef.current || exportingTarget !== 'none') return;
     setExportingTarget('sig');
     try {
-      const base = `${sanitizeFilename(profile.fullName)}_Firma`;
+      const base = `${getFilenamePrefix()}_Firma`;
       await exportNodeAsImage(
         sigExportRef.current,
         base,
         SIGNATURE_WIDTH,
         SIGNATURE_HEIGHT,
         exportFormat,
-        exportScale
+        exportScale,
+        exportBgColor
       );
       recordInHistory(profile);
       flashStatus(`Descargada ${base}.${exportFormat === 'jpeg' ? 'jpg' : 'png'} (${exportScale}x)`);
@@ -262,23 +348,25 @@ export function App() {
     if (!cardExportRef.current || !sigExportRef.current || exportingTarget !== 'none') return;
     setExportingTarget('both');
     try {
-      const nameBase = sanitizeFilename(profile.fullName);
+      const prefix = getFilenamePrefix();
       await exportNodeAsImage(
         cardExportRef.current,
-        `${nameBase}_Tarjeta`,
+        `${prefix}_Tarjeta`,
         CARD_WIDTH,
         CARD_HEIGHT,
         exportFormat,
-        exportScale
+        exportScale,
+        exportBgColor
       );
       await new Promise((r) => setTimeout(r, 350));
       await exportNodeAsImage(
         sigExportRef.current,
-        `${nameBase}_Firma`,
+        `${prefix}_Firma`,
         SIGNATURE_WIDTH,
         SIGNATURE_HEIGHT,
         exportFormat,
-        exportScale
+        exportScale,
+        exportBgColor
       );
       recordInHistory(profile);
       flashStatus(`Descargados Tarjeta y Firma de ${profile.fullName || 'Empleado'}`);
@@ -289,6 +377,38 @@ export function App() {
     }
   };
 
+  const renderSignature = (idPrefix: string) =>
+    isPrimo ? (
+      <PrimoHorizontalSignature
+        profile={profile}
+        brandAssets={brandAssets}
+        officialBgUrl={officialPrimoHorizUrl}
+        idPrefix={idPrefix}
+      />
+    ) : (
+      <HorizontalSignature
+        profile={profile}
+        brandAssets={brandAssets}
+        idPrefix={idPrefix}
+      />
+    );
+
+  const renderCard = (idPrefix: string) =>
+    isPrimo ? (
+      <PrimoVerticalCard
+        profile={profile}
+        brandAssets={brandAssets}
+        officialBgUrl={officialPrimoVertUrl}
+        idPrefix={idPrefix}
+      />
+    ) : (
+      <VerticalCard
+        profile={profile}
+        brandAssets={brandAssets}
+        idPrefix={idPrefix}
+      />
+    );
+
   return (
     <div className="min-h-screen bg-[#090c12] text-slate-100 flex flex-col">
       {/* Top Bar */}
@@ -296,18 +416,20 @@ export function App() {
         <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-800 bg-[#0d1424] p-1">
-              <FortunLionLogo
-                tone="white"
-                idPrefix="header-lion"
-                className="h-full w-full"
-              />
+              {isPrimo ? (
+                <PrimoCashMedallion size={28} idPrefix="header-primo" />
+              ) : (
+                <FortunLionLogo tone="white" idPrefix="header-lion" className="h-full w-full" />
+              )}
             </div>
             <div>
               <h1 className="text-sm font-bold tracking-wide text-white sm:text-base">
                 Fortun ID Studio
               </h1>
               <p className="text-[11px] text-slate-400">
-                Generador de Tarjetas Digitales y Firmas Corporativas
+                {isPrimo
+                  ? 'Modo PRIMO CASH · Tarjetas Digitales y Firmas Corporativas'
+                  : 'Modo FORTUN · Tarjetas Digitales y Firmas Corporativas'}
               </p>
             </div>
           </div>
@@ -394,51 +516,104 @@ export function App() {
       <main className="mx-auto grid w-full max-w-[1600px] flex-1 grid-cols-1 gap-6 px-4 py-6 sm:px-6 lg:grid-cols-12">
         {/* LEFT COLUMN: Editor Controls */}
         <section className="space-y-5 lg:col-span-5 xl:col-span-4">
-          {/* 1. Variant Selector */}
+          {/* 0. Brand / Company Selector */}
           <div className="rounded-2xl border border-slate-800/90 bg-[#0c1018] p-4 space-y-3">
             <div className="flex items-center justify-between">
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-400">
-                <Sparkles className="h-3.5 w-3.5 text-sky-400" />
-                Variante de Diseño
+                <Building2 className="h-3.5 w-3.5 text-sky-400" />
+                Marca / Empresa
               </span>
-              <span className="text-[11px] text-slate-500">1 clic sincronizado</span>
+              <span className="text-[11px] text-slate-500">Conserva datos del empleado</span>
             </div>
 
-            <div className="grid grid-cols-1 gap-2">
-              {(['closing', 'advisor-multi', 'advisor-compact'] as VariantId[]).map((vId) => {
-                const cfg = VARIANT_CONFIGS[vId];
-                const active = profile.variant === vId;
-                return (
-                  <button
-                    key={vId}
-                    type="button"
-                    onClick={() => handleSelectVariant(vId)}
-                    className={`rounded-xl border p-3 text-left transition ${
-                      active
-                        ? 'border-sky-500/70 bg-sky-500/10'
-                        : 'border-slate-800 bg-[#090c12] hover:border-slate-700'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-white">{cfg.title}</span>
-                      <span
-                        className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${
-                          active
-                            ? 'bg-sky-500/25 text-sky-300'
-                            : 'bg-slate-800 text-slate-400'
-                        }`}
-                      >
-                        {cfg.shortName}
-                      </span>
-                    </div>
-                    <p className="mt-1 text-[11px] leading-snug text-slate-400">
-                      {cfg.description}
-                    </p>
-                  </button>
-                );
-              })}
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => handleSelectBrand('fortun')}
+                className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-bold tracking-wide transition ${
+                  !isPrimo
+                    ? 'border-sky-500/70 bg-sky-500/15 text-white shadow-sm'
+                    : 'border-slate-800 bg-[#090c12] text-slate-400 hover:border-slate-700 hover:text-slate-200'
+                }`}
+              >
+                <span className="h-2 w-2 rounded-full bg-sky-400" />
+                FORTUN
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleSelectBrand('primo-cash')}
+                className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-bold tracking-wide transition ${
+                  isPrimo
+                    ? 'border-amber-400/70 bg-emerald-950/70 text-amber-200 shadow-sm'
+                    : 'border-slate-800 bg-[#090c12] text-slate-400 hover:border-slate-700 hover:text-slate-200'
+                }`}
+              >
+                <span className="h-2 w-2 rounded-full bg-amber-400" />
+                PRIMO CASH
+              </button>
             </div>
           </div>
+
+          {/* 1. Variant Selector (FORTUN only) or PRIMO CASH template indicator */}
+          {!isPrimo ? (
+            <div className="rounded-2xl border border-slate-800/90 bg-[#0c1018] p-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-400">
+                  <Sparkles className="h-3.5 w-3.5 text-sky-400" />
+                  Variante de Diseño
+                </span>
+                <span className="text-[11px] text-slate-500">1 clic sincronizado</span>
+              </div>
+
+              <div className="grid grid-cols-1 gap-2">
+                {(['closing', 'advisor-multi', 'advisor-compact'] as VariantId[]).map((vId) => {
+                  const cfg = VARIANT_CONFIGS[vId];
+                  const active = profile.variant === vId;
+                  return (
+                    <button
+                      key={vId}
+                      type="button"
+                      onClick={() => handleSelectVariant(vId)}
+                      className={`rounded-xl border p-3 text-left transition ${
+                        active
+                          ? 'border-sky-500/70 bg-sky-500/10'
+                          : 'border-slate-800 bg-[#090c12] hover:border-slate-700'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-white">{cfg.title}</span>
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${
+                            active
+                              ? 'bg-sky-500/25 text-sky-300'
+                              : 'bg-slate-800 text-slate-400'
+                          }`}
+                        >
+                          {cfg.shortName}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-[11px] leading-snug text-slate-400">
+                        {cfg.description}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ) : (
+            <div className="rounded-2xl border border-emerald-900/70 bg-emerald-950/25 px-4 py-3 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-semibold text-amber-200">Plantilla Oficial PRIMO CASH</span>
+                <span className="rounded-full bg-amber-400/15 px-2 py-0.5 text-[10px] font-medium text-amber-300">
+                  4 campos
+                </span>
+              </div>
+              <p className="mt-1 text-[11px] text-slate-400">
+                Orden de contacto: Teléfono · Correo · Dirección · Sitio Web. Estética clara, verde esmeralda y oro metálico.
+              </p>
+            </div>
+          )}
 
           {/* 2. Photo Upload & Crop */}
           <div className="rounded-2xl border border-slate-800/90 bg-[#0c1018] p-4">
@@ -483,10 +658,10 @@ export function App() {
 
             {/* Role + Quick Presets */}
             <div>
-              <div className="mb-1.5 flex items-center justify-between">
+              <div className="mb-1.5 flex flex-wrap items-center justify-between gap-1.5">
                 <label className="text-xs font-medium text-slate-300">Cargo</label>
-                <div className="flex gap-1.5">
-                  {ROLE_PRESETS.map((role) => (
+                <div className="flex flex-wrap gap-1">
+                  {brandRoles.map((role) => (
                     <button
                       key={role}
                       type="button"
@@ -510,12 +685,12 @@ export function App() {
                 onChange={(e) =>
                   setProfile((prev) => ({ ...prev, role: e.target.value, updatedAt: Date.now() }))
                 }
-                placeholder="Business Advisor / Closing"
+                placeholder={isPrimo ? 'Ej. Accounting Specialist Collection' : 'Business Advisor / Closing'}
                 className="w-full rounded-lg border border-slate-800 bg-[#090c12] px-3 py-2 text-sm text-white placeholder-slate-600 focus:border-sky-500 focus:outline-none"
               />
             </div>
 
-            {/* Phones (up to 4 lines, extension + WhatsApp toggle) */}
+            {/* Phones (up to 4 lines, extension + WhatsApp toggle for FORTUN) */}
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <label className="text-xs font-medium text-slate-300">
@@ -543,8 +718,10 @@ export function App() {
                       value={line.number}
                       onChange={(e) => updatePhone(line.id, { number: e.target.value })}
                       placeholder={
-                        VARIANT_CONFIGS[profile.variant].phonePlaceholders[index] ??
-                        '(786) 000-0000'
+                        isPrimo
+                          ? PRIMO_DEFAULTS.phonePlaceholder
+                          : (VARIANT_CONFIGS[profile.variant].phonePlaceholders[index] ??
+                            '(786) 000-0000')
                       }
                       className="min-w-[130px] flex-1 rounded-md border border-slate-800 bg-[#0d121c] px-2.5 py-1.5 text-xs text-white placeholder-slate-600 focus:border-sky-500 focus:outline-none"
                     />
@@ -555,18 +732,20 @@ export function App() {
                       placeholder="Ext 000"
                       className="w-20 rounded-md border border-slate-800 bg-[#0d121c] px-2 py-1.5 text-xs text-white placeholder-slate-600 focus:border-sky-500 focus:outline-none"
                     />
-                    <button
-                      type="button"
-                      onClick={() => updatePhone(line.id, { isWhatsApp: !line.isWhatsApp })}
-                      className={`rounded-md p-1.5 transition ${
-                        line.isWhatsApp
-                          ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
-                          : 'bg-slate-800/70 text-slate-500 hover:text-slate-300'
-                      }`}
-                      title="Mostrar ícono de WhatsApp en esta línea"
-                    >
-                      <MessageCircle className="h-3.5 w-3.5" />
-                    </button>
+                    {!isPrimo && (
+                      <button
+                        type="button"
+                        onClick={() => updatePhone(line.id, { isWhatsApp: !line.isWhatsApp })}
+                        className={`rounded-md p-1.5 transition ${
+                          line.isWhatsApp
+                            ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
+                            : 'bg-slate-800/70 text-slate-500 hover:text-slate-300'
+                        }`}
+                        title="Mostrar ícono de WhatsApp en esta línea"
+                      >
+                        <MessageCircle className="h-3.5 w-3.5" />
+                      </button>
+                    )}
                     {profile.phones.length > 1 && (
                       <button
                         type="button"
@@ -582,25 +761,27 @@ export function App() {
               </div>
             </div>
 
-            {/* Email + Toggle for Vertical Card */}
+            {/* Email + Toggle for Vertical Card (FORTUN only) */}
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <label className="text-xs font-medium text-slate-300">Correo Electrónico</label>
-                <label className="inline-flex cursor-pointer items-center gap-2 text-[11px] text-slate-400">
-                  <span>Mostrar en tarjeta</span>
-                  <input
-                    type="checkbox"
-                    checked={profile.showEmailOnCard}
-                    onChange={(e) =>
-                      setProfile((prev) => ({
-                        ...prev,
-                        showEmailOnCard: e.target.checked,
-                        updatedAt: Date.now(),
-                      }))
-                    }
-                    className="h-3.5 w-3.5 rounded border-slate-700 bg-slate-900 accent-sky-500"
-                  />
-                </label>
+                {!isPrimo && (
+                  <label className="inline-flex cursor-pointer items-center gap-2 text-[11px] text-slate-400">
+                    <span>Mostrar en tarjeta</span>
+                    <input
+                      type="checkbox"
+                      checked={profile.showEmailOnCard}
+                      onChange={(e) =>
+                        setProfile((prev) => ({
+                          ...prev,
+                          showEmailOnCard: e.target.checked,
+                          updatedAt: Date.now(),
+                        }))
+                      }
+                      className="h-3.5 w-3.5 rounded border-slate-700 bg-slate-900 accent-sky-500"
+                    />
+                  </label>
+                )}
               </div>
               <input
                 type="email"
@@ -608,7 +789,7 @@ export function App() {
                 onChange={(e) =>
                   setProfile((prev) => ({ ...prev, email: e.target.value, updatedAt: Date.now() }))
                 }
-                placeholder="nombre@fortunadvance.com"
+                placeholder={isPrimo ? PRIMO_DEFAULTS.emailPlaceholder : 'nombre@fortunadvance.com'}
                 className="w-full rounded-lg border border-slate-800 bg-[#090c12] px-3 py-2 text-sm text-white placeholder-slate-600 focus:border-sky-500 focus:outline-none"
               />
             </div>
@@ -618,7 +799,7 @@ export function App() {
               <div className="mb-1.5 flex items-center justify-between gap-2">
                 <label className="text-xs font-medium text-slate-300">Sitio Web</label>
                 <div className="flex gap-1.5">
-                  {WEBSITE_PRESETS.map((site) => (
+                  {brandWebsites.map((site) => (
                     <button
                       key={site}
                       type="button"
@@ -642,7 +823,7 @@ export function App() {
                 onChange={(e) =>
                   setProfile((prev) => ({ ...prev, website: e.target.value, updatedAt: Date.now() }))
                 }
-                placeholder="fortunfunding.com"
+                placeholder={isPrimo ? PRIMO_DEFAULTS.website : 'fortunfunding.com'}
                 className="w-full rounded-lg border border-slate-800 bg-[#090c12] px-3 py-2 text-sm text-white placeholder-slate-600 focus:border-sky-500 focus:outline-none"
               />
             </div>
@@ -662,7 +843,7 @@ export function App() {
               </div>
 
               <div className="flex flex-wrap gap-1.5">
-                {allOffices.map((preset) => {
+                {brandOffices.map((preset) => {
                   const active =
                     profile.addressLine1 === preset.addressLine1 &&
                     profile.addressLine2 === preset.addressLine2;
@@ -701,7 +882,7 @@ export function App() {
                       updatedAt: Date.now(),
                     }))
                   }
-                  placeholder="Línea 1 (Ej. 3670 NW 6th ST)"
+                  placeholder={isPrimo ? PRIMO_DEFAULTS.addressLine1 : '3670 NW 6th ST'}
                   className="w-full rounded-lg border border-slate-800 bg-[#090c12] px-3 py-2 text-xs text-white placeholder-slate-600 focus:border-sky-500 focus:outline-none"
                 />
                 <input
@@ -714,16 +895,19 @@ export function App() {
                       updatedAt: Date.now(),
                     }))
                   }
-                  placeholder="Línea 2 (Ej. MIAMI FL 33125)"
+                  placeholder={isPrimo ? PRIMO_DEFAULTS.addressLine2 : 'MIAMI FL 33125'}
                   className="w-full rounded-lg border border-slate-800 bg-[#090c12] px-3 py-2 text-xs text-white placeholder-slate-600 focus:border-sky-500 focus:outline-none"
                 />
               </div>
             </div>
           </div>
 
-          {/* 4. Optional Brand Assets */}
+          {/* 4. Optional Brand Assets (separated by brand) */}
           <BrandAssetsSection
+            activeBrand={profile.brand}
             assets={brandAssets}
+            hasOfficialPrimoHorizontal={Boolean(officialPrimoHorizUrl)}
+            hasOfficialPrimoVertical={Boolean(officialPrimoVertUrl)}
             onChange={handleBrandAssetsChange}
             onRestoreOfficial={handleRestoreOfficialAssets}
           />
@@ -748,24 +932,36 @@ export function App() {
                 </button>
               </div>
               <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
-                {history.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setProfile({ ...item, updatedAt: Date.now() })}
-                    className="flex w-full items-center justify-between rounded-lg border border-slate-800/80 bg-[#090c12] px-3 py-2 text-left hover:border-slate-700 transition"
-                  >
-                    <div className="min-w-0">
-                      <div className="truncate text-xs font-semibold text-slate-200">
-                        {item.fullName}
+                {history.map((item) => {
+                  const itemBrand = item.brand ?? 'fortun';
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() =>
+                        setProfile({
+                          ...item,
+                          brand: itemBrand,
+                          updatedAt: Date.now(),
+                        })
+                      }
+                      className="flex w-full items-center justify-between rounded-lg border border-slate-800/80 bg-[#090c12] px-3 py-2 text-left hover:border-slate-700 transition"
+                    >
+                      <div className="min-w-0">
+                        <div className="truncate text-xs font-semibold text-slate-200">
+                          {item.fullName}
+                        </div>
+                        <div className="truncate text-[11px] text-slate-500">
+                          {itemBrand === 'primo-cash'
+                            ? 'PRIMO CASH'
+                            : `FORTUN · ${VARIANT_CONFIGS[item.variant].shortName}`}
+                          {item.role ? ` · ${item.role}` : ''}
+                        </div>
                       </div>
-                      <div className="truncate text-[11px] text-slate-500">
-                        {item.role} · {VARIANT_CONFIGS[item.variant].shortName}
-                      </div>
-                    </div>
-                    <span className="text-[10px] text-sky-400 shrink-0 ml-2">Cargar</span>
-                  </button>
-                ))}
+                      <span className="text-[10px] text-sky-400 shrink-0 ml-2">Cargar</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
           )}
@@ -777,12 +973,20 @@ export function App() {
           <div className="rounded-2xl border border-slate-800/90 bg-[#0c1018] p-4 sm:p-5 space-y-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
-                <h2 className="text-sm font-semibold text-white">Firma de Correo Horizontal</h2>
+                <h2 className="text-sm font-semibold text-white">
+                  Firma de Correo Horizontal {isPrimo ? '· PRIMO CASH' : '· FORTUN'}
+                </h2>
                 <span className="rounded-md bg-slate-800/90 px-2 py-0.5 font-mono text-[11px] text-slate-400">
                   1600 × 380 px
                 </span>
-                <span className="rounded-md bg-sky-500/15 px-2 py-0.5 text-[11px] font-medium text-sky-300">
-                  4 nodos
+                <span
+                  className={`rounded-md px-2 py-0.5 text-[11px] font-medium ${
+                    isPrimo
+                      ? 'bg-amber-400/15 text-amber-300'
+                      : 'bg-sky-500/15 text-sky-300'
+                  }`}
+                >
+                  {isPrimo ? 'PRIMO CASH' : '4 nodos'}
                 </span>
               </div>
               <div className="flex items-center gap-1.5">
@@ -805,11 +1009,7 @@ export function App() {
             </div>
 
             <ScaledPreviewFrame nativeWidth={SIGNATURE_WIDTH} nativeHeight={SIGNATURE_HEIGHT}>
-              <HorizontalSignature
-                profile={profile}
-                brandAssets={brandAssets}
-                idPrefix="preview-sig"
-              />
+              {renderSignature('preview-sig')}
             </ScaledPreviewFrame>
           </div>
 
@@ -817,12 +1017,24 @@ export function App() {
           <div className="rounded-2xl border border-slate-800/90 bg-[#0c1018] p-4 sm:p-5 space-y-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
-                <h2 className="text-sm font-semibold text-white">Tarjeta Digital Vertical</h2>
+                <h2 className="text-sm font-semibold text-white">
+                  Tarjeta Digital Vertical {isPrimo ? '· PRIMO CASH' : '· FORTUN'}
+                </h2>
                 <span className="rounded-md bg-slate-800/90 px-2 py-0.5 font-mono text-[11px] text-slate-400">
                   1080 × 1920 px (9:16)
                 </span>
-                <span className="rounded-md bg-sky-500/15 px-2 py-0.5 text-[11px] font-medium text-sky-300">
-                  {profile.showEmailOnCard ? '4 nodos' : '3 nodos (sin correo)'}
+                <span
+                  className={`rounded-md px-2 py-0.5 text-[11px] font-medium ${
+                    isPrimo
+                      ? 'bg-amber-400/15 text-amber-300'
+                      : 'bg-sky-500/15 text-sky-300'
+                  }`}
+                >
+                  {isPrimo
+                    ? 'PRIMO CASH'
+                    : profile.showEmailOnCard
+                      ? '4 nodos'
+                      : '3 nodos (sin correo)'}
                 </span>
               </div>
               <div className="flex items-center gap-1.5">
@@ -850,11 +1062,7 @@ export function App() {
                 nativeHeight={CARD_HEIGHT}
                 maxWidth={360}
               >
-                <VerticalCard
-                  profile={profile}
-                  brandAssets={brandAssets}
-                  idPrefix="preview-card"
-                />
+                {renderCard('preview-card')}
               </ScaledPreviewFrame>
             </div>
           </div>
@@ -874,17 +1082,17 @@ export function App() {
         }}
       >
         <div ref={sigExportRef} style={{ width: SIGNATURE_WIDTH, height: SIGNATURE_HEIGHT }}>
-          <HorizontalSignature profile={profile} brandAssets={brandAssets} idPrefix="export-sig" />
+          {renderSignature('export-sig')}
         </div>
         <div ref={cardExportRef} style={{ width: CARD_WIDTH, height: CARD_HEIGHT }}>
-          <VerticalCard profile={profile} brandAssets={brandAssets} idPrefix="export-card" />
+          {renderCard('export-card')}
         </div>
       </div>
 
       {/* Full-Size Zoom Preview Modal */}
       {zoomModal === 'sig' && (
         <ZoomPreviewModal
-          title="Firma de Correo Horizontal"
+          title={`Firma de Correo Horizontal · ${isPrimo ? 'PRIMO CASH' : 'FORTUN'}`}
           subtitle={`1600 × 380 px · Exportación ${exportScale}x (${1600 * exportScale} × ${380 * exportScale} px)`}
           nativeWidth={SIGNATURE_WIDTH}
           nativeHeight={SIGNATURE_HEIGHT}
@@ -892,13 +1100,13 @@ export function App() {
           onDownload={handleExportSignature}
           isExporting={exportingTarget !== 'none'}
         >
-          <HorizontalSignature profile={profile} brandAssets={brandAssets} idPrefix="modal-sig" />
+          {renderSignature('modal-sig')}
         </ZoomPreviewModal>
       )}
 
       {zoomModal === 'card' && (
         <ZoomPreviewModal
-          title="Tarjeta Digital Vertical"
+          title={`Tarjeta Digital Vertical · ${isPrimo ? 'PRIMO CASH' : 'FORTUN'}`}
           subtitle={`1080 × 1920 px · Exportación ${exportScale}x (${1080 * exportScale} × ${1920 * exportScale} px)`}
           nativeWidth={CARD_WIDTH}
           nativeHeight={CARD_HEIGHT}
@@ -906,7 +1114,7 @@ export function App() {
           onDownload={handleExportCard}
           isExporting={exportingTarget !== 'none'}
         >
-          <VerticalCard profile={profile} brandAssets={brandAssets} idPrefix="modal-card" />
+          {renderCard('modal-card')}
         </ZoomPreviewModal>
       )}
     </div>

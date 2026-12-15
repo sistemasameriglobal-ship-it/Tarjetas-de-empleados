@@ -1,4 +1,4 @@
-import { BrandAssets, EmployeeProfile, OfficePreset } from '../types';
+import { BrandAssets, BrandId, EmployeeProfile, OfficePreset } from '../types';
 
 const KEYS = {
   HISTORY: 'fortun_id_studio_history_v1',
@@ -40,11 +40,19 @@ export const OFFICIAL_BRAND_ASSETS = {
   verticalBg: `${import.meta.env.BASE_URL}assets/fondo-tarjeta-vertical.jpeg`,
 } as const;
 
+export const OFFICIAL_PRIMO_ASSETS = {
+  horizontalBg: `${import.meta.env.BASE_URL}assets/primo-fondo-firma-horizontal.png`,
+  verticalBg: `${import.meta.env.BASE_URL}assets/primo-fondo-tarjeta-vertical.png`,
+} as const;
+
 export function getDefaultBrandAssets(): BrandAssets {
   return {
     customHorizontalBg: null,
     customVerticalBg: null,
     horizontalBgIncludesWordmark: false,
+    primoCustomHorizontalBg: null,
+    primoCustomVerticalBg: null,
+    primoVerticalBgIsTopMask: false,
   };
 }
 
@@ -59,6 +67,9 @@ export function loadBrandAssets(): BrandAssets {
       customHorizontalBg: parsed.customHorizontalBg ?? null,
       customVerticalBg: parsed.customVerticalBg ?? null,
       horizontalBgIncludesWordmark: Boolean(parsed.horizontalBgIncludesWordmark),
+      primoCustomHorizontalBg: parsed.primoCustomHorizontalBg ?? null,
+      primoCustomVerticalBg: parsed.primoCustomVerticalBg ?? null,
+      primoVerticalBgIsTopMask: Boolean(parsed.primoVerticalBgIsTopMask),
     };
     // Clean up legacy customLionLogo key if present in localStorage
     if ('customLionLogo' in parsed) {
@@ -76,11 +87,15 @@ export function loadBrandAssets(): BrandAssets {
 
 export function saveBrandAssets(assets: BrandAssets): boolean {
   try {
-    if (
+    const isEmpty =
       !assets.customHorizontalBg &&
       !assets.customVerticalBg &&
-      !assets.horizontalBgIncludesWordmark
-    ) {
+      !assets.horizontalBgIncludesWordmark &&
+      !assets.primoCustomHorizontalBg &&
+      !assets.primoCustomVerticalBg &&
+      !assets.primoVerticalBgIsTopMask;
+
+    if (isEmpty) {
       localStorage.removeItem(KEYS.ASSETS);
       return true;
     }
@@ -91,13 +106,23 @@ export function saveBrandAssets(assets: BrandAssets): boolean {
   }
 }
 
-export function clearBrandAssets(): BrandAssets {
-  try {
-    localStorage.removeItem(KEYS.ASSETS);
-  } catch {
-    // ignore
-  }
-  return getDefaultBrandAssets();
+export function clearBrandAssetsForBrand(current: BrandAssets, brand: BrandId): BrandAssets {
+  const next: BrandAssets =
+    brand === 'fortun'
+      ? {
+          ...current,
+          customHorizontalBg: null,
+          customVerticalBg: null,
+          horizontalBgIncludesWordmark: false,
+        }
+      : {
+          ...current,
+          primoCustomHorizontalBg: null,
+          primoCustomVerticalBg: null,
+          primoVerticalBgIsTopMask: false,
+        };
+  saveBrandAssets(next);
+  return next;
 }
 
 export function loadCustomOfficePresets(): OfficePreset[] {
@@ -127,7 +152,11 @@ export function loadLastProfile(): EmployeeProfile | null {
     }
     const raw = localStorage.getItem(KEYS.LAST_PROFILE);
     if (!raw) return null;
-    return JSON.parse(raw);
+    const parsed = JSON.parse(raw);
+    return {
+      brand: 'fortun',
+      ...parsed,
+    };
   } catch {
     return null;
   }

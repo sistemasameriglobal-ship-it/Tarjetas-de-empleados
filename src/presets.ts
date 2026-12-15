@@ -1,11 +1,19 @@
-import { EmployeeProfile, OfficePreset, PhoneLine, VariantId } from './types';
+import { BrandId, EmployeeProfile, OfficePreset, PhoneLine, VariantId } from './types';
 
 export const ROLE_PRESETS = ['Business Advisor', 'Closing'] as const;
+
+export const PRIMO_ROLE_PRESETS = [
+  'Business Advisor',
+  'Accounting Specialist Collection',
+  'Account Executive',
+] as const;
 
 export const WEBSITE_PRESETS = [
   'fortunfunding.com',
   'fortunadvance.com',
 ] as const;
+
+export const PRIMO_WEBSITE_PRESETS = ['www.primo.cash'] as const;
 
 export const OFFICE_PRESETS: OfficePreset[] = [
   {
@@ -27,6 +35,24 @@ export const OFFICE_PRESETS: OfficePreset[] = [
     addressLine2: 'MIAMI, FL 33145',
   },
 ];
+
+export const PRIMO_OFFICE_PRESETS: OfficePreset[] = [
+  {
+    id: 'primo-doral',
+    label: '1450 NW 8TH AVENUE · SUITE 210, DORAL, FL 33172',
+    addressLine1: '1450 NW 8TH AVENUE',
+    addressLine2: 'SUITE 210, DORAL, FL 33172',
+  },
+];
+
+export const PRIMO_DEFAULTS = {
+  website: 'www.primo.cash',
+  addressLine1: '1450 NW 8TH AVENUE',
+  addressLine2: 'SUITE 210, DORAL, FL 33172',
+  phonePlaceholder: '+1 (786) 000 - 0000',
+  emailPlaceholder: 'nombre@primo.cash',
+  tagline: '“WHEN BANKS SAY NO, WE SAY YES”',
+} as const;
 
 export interface VariantConfig {
   id: VariantId;
@@ -100,6 +126,10 @@ export const VARIANT_CONFIGS: Record<VariantId, VariantConfig> = {
   },
 };
 
+export function createEmptyPrimoPhones(): PhoneLine[] {
+  return [{ id: 'p1', number: '', extension: '', isWhatsApp: false }];
+}
+
 export function adaptPhonesToVariant(existing: PhoneLine[], variant: VariantId): PhoneLine[] {
   const template = VARIANT_CONFIGS[variant].createEmptyPhones();
   const filled = existing.filter(
@@ -117,19 +147,45 @@ export function adaptPhonesToVariant(existing: PhoneLine[], variant: VariantId):
   });
 }
 
-export function createInitialProfile(variant: VariantId = 'closing'): EmployeeProfile {
+export function adaptPhonesForBrand(
+  existing: PhoneLine[],
+  brand: BrandId,
+  variant: VariantId
+): PhoneLine[] {
+  if (brand === 'fortun') {
+    return adaptPhonesToVariant(existing, variant);
+  }
+  const filled = existing.filter(
+    (p) => p.number.trim().length > 0 || (p.extension?.trim().length ?? 0) > 0
+  );
+  if (filled.length === 0) {
+    return createEmptyPrimoPhones();
+  }
+  return filled.slice(0, 4).map((p, idx) => ({
+    ...p,
+    id: p.id || `p${idx + 1}`,
+    isWhatsApp: false,
+  }));
+}
+
+export function createInitialProfile(
+  variant: VariantId = 'closing',
+  brand: BrandId = 'fortun'
+): EmployeeProfile {
   const cfg = VARIANT_CONFIGS[variant];
+  const isPrimo = brand === 'primo-cash';
   return {
     id: crypto.randomUUID ? crypto.randomUUID() : `emp-${Date.now()}`,
+    brand,
     variant,
     fullName: '',
-    role: cfg.defaultRole,
-    phones: cfg.createEmptyPhones(),
+    role: isPrimo ? '' : cfg.defaultRole,
+    phones: isPrimo ? createEmptyPrimoPhones() : cfg.createEmptyPhones(),
     email: '',
-    website: cfg.defaultWebsite,
-    addressLine1: cfg.defaultAddressLine1,
-    addressLine2: cfg.defaultAddressLine2,
-    showEmailOnCard: cfg.defaultShowEmailOnCard,
+    website: isPrimo ? PRIMO_DEFAULTS.website : cfg.defaultWebsite,
+    addressLine1: isPrimo ? PRIMO_DEFAULTS.addressLine1 : cfg.defaultAddressLine1,
+    addressLine2: isPrimo ? PRIMO_DEFAULTS.addressLine2 : cfg.defaultAddressLine2,
+    showEmailOnCard: isPrimo ? true : cfg.defaultShowEmailOnCard,
     photo: {
       src: null,
       zoom: 1,
