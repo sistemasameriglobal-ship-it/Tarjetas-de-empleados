@@ -34,22 +34,33 @@ export const HorizontalSignature: React.FC<HorizontalSignatureProps> = ({
   const activePhones = profile.phones.filter((p) => p.number.trim().length > 0);
   const regularPhones = activePhones.filter((p) => !p.isWhatsApp);
   const whatsappPhones = activePhones.filter((p) => p.isWhatsApp);
-  const totalPhoneLines = activePhones.length;
+  const isPhonePlaceholder = activePhones.length === 0;
+  const effectivePhoneCount = isPhonePlaceholder
+    ? profile.variant === 'advisor-multi'
+      ? 4
+      : 2
+    : activePhones.length;
+
+  const hasName = profile.fullName.trim().length > 0;
+  const hasRole = profile.role.trim().length > 0;
+  const hasEmail = profile.email.trim().length > 0;
 
   // Adaptive font sizing for name & email so long text never overflows
-  const nameLen = profile.fullName.trim().length;
+  const displayName = hasName ? profile.fullName : 'Nombre Apellido';
+  const nameLen = displayName.trim().length;
   const nameFontSize = nameLen > 22 ? 34 : nameLen > 17 ? 40 : 46;
 
-  const emailLen = profile.email.trim().length;
+  const displayEmail = hasEmail ? profile.email : 'correo@fortunadvance.com';
+  const emailLen = displayEmail.trim().length;
   const emailFontSize = emailLen > 30 ? 17.5 : emailLen > 24 ? 19.5 : 21.5;
 
   const phoneFontSize =
-    totalPhoneLines >= 4 ? 16.8 : totalPhoneLines === 3 ? 19 : 20.5;
-  const phoneLineHeight = totalPhoneLines >= 4 ? 1.2 : 1.3;
+    effectivePhoneCount >= 4 ? 16.8 : effectivePhoneCount === 3 ? 19 : 20.5;
+  const phoneLineHeight = effectivePhoneCount >= 4 ? 1.2 : 1.3;
 
   // Vertical Y centers for the 4 contact rows & vertical line nodes
   // Give 4-line multi-phone extra top breathing room so line 1 never hugs the top black edge
-  const rowY = (totalPhoneLines >= 4 ? [94, 162, 229, 296] : [90, 156, 226, 296]) as readonly [
+  const rowY = (effectivePhoneCount >= 4 ? [94, 162, 229, 296] : [90, 156, 226, 296]) as readonly [
     number,
     number,
     number,
@@ -125,7 +136,7 @@ export const HorizontalSignature: React.FC<HorizontalSignatureProps> = ({
           style={{
             fontSize: nameFontSize,
             fontWeight: 900,
-            color: '#ffffff',
+            color: hasName ? '#ffffff' : 'rgba(255, 255, 255, 0.55)',
             lineHeight: 1.12,
             letterSpacing: '0.01em',
             textShadow: '0 3px 12px rgba(0, 0, 0, 0.7)',
@@ -135,7 +146,7 @@ export const HorizontalSignature: React.FC<HorizontalSignatureProps> = ({
             textOverflow: 'ellipsis',
           }}
         >
-          {profile.fullName || 'Nombre Apellido'}
+          {displayName}
         </div>
 
         <div
@@ -143,7 +154,7 @@ export const HorizontalSignature: React.FC<HorizontalSignatureProps> = ({
           style={{
             fontSize: 31,
             fontWeight: 700,
-            color: '#bcc5d1',
+            color: hasRole ? '#bcc5d1' : 'rgba(188, 197, 209, 0.55)',
             lineHeight: 1.18,
             marginTop: 4,
             textShadow: '0 2px 10px rgba(0, 0, 0, 0.72)',
@@ -153,7 +164,7 @@ export const HorizontalSignature: React.FC<HorizontalSignatureProps> = ({
             textOverflow: 'ellipsis',
           }}
         >
-          {profile.role || 'Business Advisor'}
+          {hasRole ? profile.role : 'Cargo'}
         </div>
 
         {showCodedWordmark && (
@@ -284,8 +295,36 @@ export const HorizontalSignature: React.FC<HorizontalSignatureProps> = ({
               <span>{formatPhoneText(line)}</span>
             </div>
           ))}
-          {activePhones.length === 0 && (
-            <div style={{ opacity: 0.6 }}>(786) 000-0000</div>
+          {isPhonePlaceholder && profile.variant === 'closing' && (
+            <div style={{ opacity: 0.52 }}>
+              <div style={{ whiteSpace: 'nowrap' }}>(786) 000-0000 - Ext 000</div>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  marginTop: 3,
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                <WhatsAppBadgeIcon size={24} idPrefix={`${idPrefix}-wa-ph`} />
+                <span>786-000-0000</span>
+              </div>
+            </div>
+          )}
+          {isPhonePlaceholder && profile.variant === 'advisor-multi' && (
+            <div style={{ opacity: 0.52 }}>
+              <div>(786) 000 - 0000</div>
+              <div>(305) 000 - 0000</div>
+              <div>(239) 000 - 0000</div>
+              <div>(786) 000 - 0000 - Ext 000</div>
+            </div>
+          )}
+          {isPhonePlaceholder && profile.variant === 'advisor-compact' && (
+            <div style={{ opacity: 0.52 }}>
+              <div>+1 (786)-000-0000</div>
+              <div>+1 (786)-000-0000</div>
+            </div>
           )}
         </div>
       </div>
@@ -308,7 +347,7 @@ export const HorizontalSignature: React.FC<HorizontalSignatureProps> = ({
         <div
           className="font-fortun-contact"
           style={{
-            color: '#ffffff',
+            color: hasEmail ? '#ffffff' : 'rgba(255, 255, 255, 0.52)',
             fontWeight: 700,
             fontSize: emailFontSize,
             lineHeight: 1.2,
@@ -318,7 +357,7 @@ export const HorizontalSignature: React.FC<HorizontalSignatureProps> = ({
             textOverflow: 'ellipsis',
           }}
         >
-          {profile.email || 'correo@fortunadvance.com'}
+          {displayEmail}
         </div>
       </div>
 

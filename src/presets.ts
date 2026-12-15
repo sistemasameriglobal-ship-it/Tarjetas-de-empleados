@@ -1,4 +1,4 @@
-import { EmployeeProfile, OfficePreset, VariantId } from './types';
+import { EmployeeProfile, OfficePreset, PhoneLine, VariantId } from './types';
 
 export const ROLE_PRESETS = ['Business Advisor', 'Closing'] as const;
 
@@ -38,9 +38,8 @@ export interface VariantConfig {
   defaultWebsite: string;
   defaultAddressLine1: string;
   defaultAddressLine2: string;
-  defaultPhones: EmployeeProfile['phones'];
-  sampleName: string;
-  sampleEmail: string;
+  phonePlaceholders: string[];
+  createEmptyPhones: () => PhoneLine[];
 }
 
 export const VARIANT_CONFIGS: Record<VariantId, VariantConfig> = {
@@ -54,11 +53,10 @@ export const VARIANT_CONFIGS: Record<VariantId, VariantConfig> = {
     defaultWebsite: 'fortunfunding.com',
     defaultAddressLine1: '3670 NW 6th ST',
     defaultAddressLine2: 'MIAMI FL 33125',
-    sampleName: 'Karen Castaño',
-    sampleEmail: 'Karenc@fortunadvance.com',
-    defaultPhones: [
-      { id: 'p1', number: '(786) 885-2220', extension: 'Ext 156', isWhatsApp: false },
-      { id: 'p2', number: '786-226-1810', isWhatsApp: true },
+    phonePlaceholders: ['(786) 000-0000', '786-000-0000'],
+    createEmptyPhones: () => [
+      { id: 'p1', number: '', extension: '', isWhatsApp: false },
+      { id: 'p2', number: '', isWhatsApp: true },
     ],
   },
   'advisor-multi': {
@@ -71,13 +69,17 @@ export const VARIANT_CONFIGS: Record<VariantId, VariantConfig> = {
     defaultWebsite: 'fortunfunding.com',
     defaultAddressLine1: '3670 NW 6th ST',
     defaultAddressLine2: 'MIAMI 33125',
-    sampleName: 'Carol Moreno',
-    sampleEmail: 'carolm@fortunadvance.com',
-    defaultPhones: [
-      { id: 'p1', number: '(737) 787 - 7714' },
-      { id: 'p2', number: '(305) 400 - 9837' },
-      { id: 'p3', number: '(239) 567 - 7710' },
-      { id: 'p4', number: '(786) 474 - 3051', extension: 'Ext 156' },
+    phonePlaceholders: [
+      '(786) 000 - 0000',
+      '(305) 000 - 0000',
+      '(239) 000 - 0000',
+      '(786) 000 - 0000',
+    ],
+    createEmptyPhones: () => [
+      { id: 'p1', number: '', extension: '', isWhatsApp: false },
+      { id: 'p2', number: '', extension: '', isWhatsApp: false },
+      { id: 'p3', number: '', extension: '', isWhatsApp: false },
+      { id: 'p4', number: '', extension: '', isWhatsApp: false },
     ],
   },
   'advisor-compact': {
@@ -90,24 +92,40 @@ export const VARIANT_CONFIGS: Record<VariantId, VariantConfig> = {
     defaultWebsite: 'fortunadvance.com',
     defaultAddressLine1: '1394 CORAL WAY',
     defaultAddressLine2: 'MIAMI, FL 33145',
-    sampleName: 'Laura Ramirez',
-    sampleEmail: 'laurar@fortunadvance.com',
-    defaultPhones: [
-      { id: 'p1', number: '+1 (786)-339-7184' },
-      { id: 'p2', number: '+1 (786)-368-6469' },
+    phonePlaceholders: ['+1 (786)-000-0000', '+1 (786)-000-0000'],
+    createEmptyPhones: () => [
+      { id: 'p1', number: '', isWhatsApp: false },
+      { id: 'p2', number: '', isWhatsApp: false },
     ],
   },
 };
+
+export function adaptPhonesToVariant(existing: PhoneLine[], variant: VariantId): PhoneLine[] {
+  const template = VARIANT_CONFIGS[variant].createEmptyPhones();
+  const filled = existing.filter(
+    (p) => p.number.trim().length > 0 || (p.extension?.trim().length ?? 0) > 0
+  );
+
+  return template.map((slot, idx) => {
+    const source = filled[idx];
+    if (!source) return slot;
+    return {
+      ...slot,
+      number: source.number,
+      extension: slot.isWhatsApp ? '' : (source.extension ?? ''),
+    };
+  });
+}
 
 export function createInitialProfile(variant: VariantId = 'closing'): EmployeeProfile {
   const cfg = VARIANT_CONFIGS[variant];
   return {
     id: crypto.randomUUID ? crypto.randomUUID() : `emp-${Date.now()}`,
     variant,
-    fullName: cfg.sampleName,
+    fullName: '',
     role: cfg.defaultRole,
-    phones: cfg.defaultPhones.map((p) => ({ ...p })),
-    email: cfg.sampleEmail,
+    phones: cfg.createEmptyPhones(),
+    email: '',
     website: cfg.defaultWebsite,
     addressLine1: cfg.defaultAddressLine1,
     addressLine2: cfg.defaultAddressLine2,

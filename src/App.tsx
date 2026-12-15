@@ -3,6 +3,7 @@ import {
   BookmarkPlus,
   Check,
   Download,
+  Eraser,
   History,
   Maximize2,
   MessageCircle,
@@ -21,6 +22,7 @@ import {
   VariantId,
 } from './types';
 import {
+  adaptPhonesToVariant,
   createInitialProfile,
   OFFICE_PRESETS,
   ROLE_PRESETS,
@@ -54,8 +56,6 @@ import { PhotoCropControl } from './components/editor/PhotoCropControl';
 import { BrandAssetsSection } from './components/editor/BrandAssetsModal';
 import { ScaledPreviewFrame } from './components/preview/ScaledPreviewFrame';
 import { ZoomPreviewModal } from './components/preview/ZoomPreviewModal';
-
-const SAMPLE_NAMES = new Set(Object.values(VARIANT_CONFIGS).map((v) => v.sampleName));
 
 export function App() {
   const [profile, setProfile] = useState<EmployeeProfile>(() => {
@@ -97,21 +97,35 @@ export function App() {
   const handleSelectVariant = (variant: VariantId) => {
     const cfg = VARIANT_CONFIGS[variant];
     setProfile((prev) => {
-      const isStillSampleName = SAMPLE_NAMES.has(prev.fullName.trim()) || !prev.fullName.trim();
+      const isDefaultRole =
+        !prev.role.trim() ||
+        (ROLE_PRESETS as readonly string[]).includes(prev.role.trim());
       return {
         ...prev,
         variant,
-        fullName: isStillSampleName ? cfg.sampleName : prev.fullName,
-        email: isStillSampleName ? cfg.sampleEmail : prev.email,
-        role: cfg.defaultRole,
-        phones: cfg.defaultPhones.map((p) => ({ ...p })),
-        website: cfg.defaultWebsite,
-        addressLine1: cfg.defaultAddressLine1,
-        addressLine2: cfg.defaultAddressLine2,
+        role: isDefaultRole ? cfg.defaultRole : prev.role,
+        phones: adaptPhonesToVariant(prev.phones, variant),
         showEmailOnCard: cfg.defaultShowEmailOnCard,
         updatedAt: Date.now(),
       };
     });
+  };
+
+  const handleClearForm = () => {
+    setProfile((prev) => ({
+      ...prev,
+      fullName: '',
+      email: '',
+      phones: VARIANT_CONFIGS[prev.variant].createEmptyPhones(),
+      photo: {
+        src: null,
+        zoom: 1,
+        offsetX: 0,
+        offsetY: 0,
+      },
+      updatedAt: Date.now(),
+    }));
+    flashStatus('Formulario limpiado. Listo para el siguiente empleado.');
   };
 
   const updatePhone = (id: string, patch: Partial<PhoneLine>) => {
@@ -436,9 +450,20 @@ export function App() {
 
           {/* 3. Employee Identity & Contact Form */}
           <div className="rounded-2xl border border-slate-800/90 bg-[#0c1018] p-4 space-y-4">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-              Información del Empleado
-            </h2>
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                Información del Empleado
+              </h2>
+              <button
+                type="button"
+                onClick={handleClearForm}
+                className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-slate-400 hover:bg-slate-800 hover:text-slate-200 transition"
+                title="Limpiar foto, nombre, teléfonos y correo para el siguiente empleado"
+              >
+                <Eraser className="h-3.5 w-3.5" />
+                Limpiar formulario
+              </button>
+            </div>
 
             {/* Full Name */}
             <div>
@@ -451,7 +476,7 @@ export function App() {
                 onChange={(e) =>
                   setProfile((prev) => ({ ...prev, fullName: e.target.value, updatedAt: Date.now() }))
                 }
-                placeholder="Ej. Karen Castaño"
+                placeholder="Nombre Apellido"
                 className="w-full rounded-lg border border-slate-800 bg-[#090c12] px-3 py-2 text-sm text-white placeholder-slate-600 focus:border-sky-500 focus:outline-none"
               />
             </div>
@@ -517,14 +542,17 @@ export function App() {
                       type="text"
                       value={line.number}
                       onChange={(e) => updatePhone(line.id, { number: e.target.value })}
-                      placeholder={`Teléfono ${index + 1}`}
+                      placeholder={
+                        VARIANT_CONFIGS[profile.variant].phonePlaceholders[index] ??
+                        '(786) 000-0000'
+                      }
                       className="min-w-[130px] flex-1 rounded-md border border-slate-800 bg-[#0d121c] px-2.5 py-1.5 text-xs text-white placeholder-slate-600 focus:border-sky-500 focus:outline-none"
                     />
                     <input
                       type="text"
                       value={line.extension ?? ''}
                       onChange={(e) => updatePhone(line.id, { extension: e.target.value })}
-                      placeholder="Ext 156"
+                      placeholder="Ext 000"
                       className="w-20 rounded-md border border-slate-800 bg-[#0d121c] px-2 py-1.5 text-xs text-white placeholder-slate-600 focus:border-sky-500 focus:outline-none"
                     />
                     <button

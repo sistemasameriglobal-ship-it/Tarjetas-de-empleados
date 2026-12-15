@@ -68,3 +68,17 @@ Registro cronológico de decisiones de arquitectura, diseño visual y cambios im
 
 ### Exportación a prueba de CORS e imágenes en blanco
 - En `src/utils/exportImage.ts`, `prepareImagesForExport()` pre-decodifica todas las etiquetas `<img>` del stage de exportación y convierte automáticamente las rutas same-origin `/assets/...` a Data URLs Base64 en memoria (con caché) antes de invocar `html-to-image`, garantizando exportaciones PNG/JPG nítidas sin errores de CORS ni fondos en blanco.
+
+---
+
+## 2026-12-15 — Limpieza de Datos Personales y Estado Inicial Genérico (v1.3.0)
+
+### Eliminación total de datos reales de empleados
+- Eliminados todos los nombres, correos y teléfonos reales predeterminados en `src/presets.ts` y `src/App.tsx`.
+- El estado inicial (`createInitialProfile`) inicia con `fullName: ""`, `email: ""` y campos de teléfono vacíos (`""`) con `placeholder` claros adaptados a cada variante (`Nombre Apellido`, `(786) 000-0000`, `+1 (786)-000-0000`, `Ext 000`, `nombre@fortunadvance.com`), manteniendo únicamente los datos corporativos (sitio web y dirección de oficina).
+- Migrada la clave de `localStorage` del último perfil de `fortun_id_studio_last_profile_v1` a `v2` (eliminando automáticamente la clave `v1` si existía) para evitar que persistan datos de ejemplo heredados.
+
+### Cambio de variantes no destructivo y placeholders en vista previa
+- `handleSelectVariant` y `adaptPhonesToVariant()` ajustan únicamente la estructura de la variante (cantidad de líneas de teléfono, WhatsApp, formato `+1` y visibilidad del correo en la tarjeta) sin sobrescribir datos personales ya ingresados.
+- `HorizontalSignature.tsx` y `VerticalCard.tsx` muestran textos de ejemplo genéricos sutiles (`Nombre Apellido`, `Cargo`, `correo@fortunadvance.com` y líneas de teléfono acordes a la variante) cuando los campos están vacíos, reemplazándose en vivo al escribir.
+- Añadido botón discreto **"Limpiar formulario"** en el panel de **Información del Empleado** para vaciar Foto, Nombre, Teléfonos y Correo al pasar al siguiente empleado sin alterar fondos, sitio web ni dirección.

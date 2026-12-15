@@ -34,7 +34,16 @@ export const VerticalCard: React.FC<VerticalCardProps> = ({
   const activePhones = profile.phones.filter((p) => p.number.trim().length > 0);
   const regularPhones = activePhones.filter((p) => !p.isWhatsApp);
   const whatsappPhones = activePhones.filter((p) => p.isWhatsApp);
-  const totalPhoneLines = activePhones.length;
+  const isPhonePlaceholder = activePhones.length === 0;
+  const effectivePhoneCount = isPhonePlaceholder
+    ? profile.variant === 'advisor-multi'
+      ? 4
+      : 2
+    : activePhones.length;
+
+  const hasName = profile.fullName.trim().length > 0;
+  const hasRole = profile.role.trim().length > 0;
+  const hasEmail = profile.email.trim().length > 0;
 
   const showEmail = profile.showEmailOnCard;
 
@@ -51,15 +60,17 @@ export const VerticalCard: React.FC<VerticalCardProps> = ({
   const lineEndY = nodePositions[nodePositions.length - 1] + 58;
 
   // Adaptive typography for long names/emails/multi-phone
-  const nameLen = profile.fullName.trim().length;
+  const displayName = hasName ? profile.fullName : 'Nombre Apellido';
+  const nameLen = displayName.trim().length;
   const nameFontSize = nameLen > 22 ? 64 : nameLen > 17 ? 74 : 84;
 
-  const emailLen = profile.email.trim().length;
+  const displayEmail = hasEmail ? profile.email : 'correo@fortunadvance.com';
+  const emailLen = displayEmail.trim().length;
   const emailFontSize = emailLen > 28 ? 31 : emailLen > 23 ? 35 : 38;
 
   const phoneFontSize =
-    totalPhoneLines >= 4 ? 27 : totalPhoneLines === 3 ? 31 : 36;
-  const phoneLineHeight = totalPhoneLines >= 4 ? 1.24 : 1.32;
+    effectivePhoneCount >= 4 ? 27 : effectivePhoneCount === 3 ? 31 : 36;
+  const phoneLineHeight = effectivePhoneCount >= 4 ? 1.24 : 1.32;
 
   const activeVerticalBg = brandAssets.customVerticalBg ?? OFFICIAL_BRAND_ASSETS.verticalBg;
 
@@ -126,7 +137,7 @@ export const VerticalCard: React.FC<VerticalCardProps> = ({
           style={{
             fontSize: nameFontSize,
             fontWeight: 900,
-            color: '#ffffff',
+            color: hasName ? '#ffffff' : 'rgba(255, 255, 255, 0.55)',
             lineHeight: 1.12,
             textShadow: '0 4px 16px rgba(0,0,0,0.68)',
             whiteSpace: 'nowrap',
@@ -134,14 +145,14 @@ export const VerticalCard: React.FC<VerticalCardProps> = ({
             textOverflow: 'ellipsis',
           }}
         >
-          {profile.fullName || 'Nombre Apellido'}
+          {displayName}
         </div>
         <div
           className="font-fortun-name"
           style={{
             fontSize: 47,
             fontWeight: 700,
-            color: '#a8b4c4',
+            color: hasRole ? '#a8b4c4' : 'rgba(168, 180, 196, 0.55)',
             lineHeight: 1.2,
             marginTop: 6,
             textShadow: '0 3px 12px rgba(0,0,0,0.68)',
@@ -150,7 +161,7 @@ export const VerticalCard: React.FC<VerticalCardProps> = ({
             textOverflow: 'ellipsis',
           }}
         >
-          {profile.role || 'Business Advisor'}
+          {hasRole ? profile.role : 'Cargo'}
         </div>
       </div>
 
@@ -241,8 +252,37 @@ export const VerticalCard: React.FC<VerticalCardProps> = ({
               <span>{formatPhoneText(line)}</span>
             </div>
           ))}
-          {activePhones.length === 0 && (
-            <div style={{ opacity: 0.6 }}>(786) 000-0000</div>
+          {isPhonePlaceholder && profile.variant === 'closing' && (
+            <div style={{ opacity: 0.52 }}>
+              <div style={{ whiteSpace: 'nowrap' }}>(786) 000-0000 - Ext 000</div>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 14,
+                  marginTop: 6,
+                  marginLeft: -24,
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                <WhatsAppBadgeIcon size={46} idPrefix={`${idPrefix}-wa-ph`} />
+                <span>786-000-0000</span>
+              </div>
+            </div>
+          )}
+          {isPhonePlaceholder && profile.variant === 'advisor-multi' && (
+            <div style={{ opacity: 0.52 }}>
+              <div>(786) 000 - 0000</div>
+              <div>(305) 000 - 0000</div>
+              <div>(239) 000 - 0000</div>
+              <div>(786) 000 - 0000 - Ext 000</div>
+            </div>
+          )}
+          {isPhonePlaceholder && profile.variant === 'advisor-compact' && (
+            <div style={{ opacity: 0.52 }}>
+              <div>+1 (786)-000-0000</div>
+              <div>+1 (786)-000-0000</div>
+            </div>
           )}
         </div>
       </div>
@@ -266,7 +306,7 @@ export const VerticalCard: React.FC<VerticalCardProps> = ({
           <div
             className="font-fortun-contact"
             style={{
-              color: '#ffffff',
+              color: hasEmail ? '#ffffff' : 'rgba(255, 255, 255, 0.52)',
               fontWeight: 700,
               fontSize: emailFontSize,
               lineHeight: 1.2,
@@ -276,7 +316,7 @@ export const VerticalCard: React.FC<VerticalCardProps> = ({
               textOverflow: 'ellipsis',
             }}
           >
-            {profile.email || 'correo@fortunadvance.com'}
+            {displayEmail}
           </div>
         </div>
       )}

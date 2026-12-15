@@ -4,7 +4,8 @@ const KEYS = {
   HISTORY: 'fortun_id_studio_history_v1',
   ASSETS: 'fortun_id_studio_brand_assets_v1',
   OFFICE_PRESETS: 'fortun_id_studio_office_presets_v1',
-  LAST_PROFILE: 'fortun_id_studio_last_profile_v1',
+  LAST_PROFILE: 'fortun_id_studio_last_profile_v2',
+  LEGACY_LAST_PROFILE: 'fortun_id_studio_last_profile_v1',
 } as const;
 
 export function loadHistory(): EmployeeProfile[] {
@@ -120,6 +121,10 @@ export function saveCustomOfficePresets(presets: OfficePreset[]): void {
 
 export function loadLastProfile(): EmployeeProfile | null {
   try {
+    // Discard legacy v1 cached profile so no previously bundled sample data persists
+    if (localStorage.getItem(KEYS.LEGACY_LAST_PROFILE) !== null) {
+      localStorage.removeItem(KEYS.LEGACY_LAST_PROFILE);
+    }
     const raw = localStorage.getItem(KEYS.LAST_PROFILE);
     if (!raw) return null;
     return JSON.parse(raw);
