@@ -79,15 +79,26 @@ async function prepareImagesForExport(
   return restored;
 }
 
-export async function exportNodeAsImage(
+function dataUrlToBlob(dataUrl: string, fallbackMime: string): Blob {
+  const [header, base64Data] = dataUrl.split(',');
+  const mimeMatch = header?.match(/data:([^;]+);base64/);
+  const mime = mimeMatch?.[1] || fallbackMime;
+  const binary = atob(base64Data ?? '');
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return new Blob([bytes], { type: mime });
+}
+
+async function renderNodeToDataUrl(
   node: HTMLElement,
-  filenameBase: string,
   width: number,
   height: number,
   format: ExportFormat = 'png',
   pixelRatio: ExportScale = 2,
   backgroundColor = '#000208'
-): Promise<void> {
+): Promise<string> {
   if (document.fonts && document.fonts.ready) {
     await document.fonts.ready;
   }
@@ -108,23 +119,74 @@ export async function exportNodeAsImage(
       },
     };
 
-    const dataUrl =
-      format === 'jpeg'
-        ? await toJpeg(node, { ...options, quality: 0.96 })
-        : await toPng(node, options);
-
-    const ext = format === 'jpeg' ? 'jpg' : 'png';
-    const link = document.createElement('a');
-    link.download = `${filenameBase}.${ext}`;
-    link.href = dataUrl;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    return format === 'jpeg'
+      ? await toJpeg(node, { ...options, quality: 0.96 })
+      : await toPng(node, options);
   } finally {
     for (const { img, originalSrc } of swappedImages) {
       img.src = originalSrc;
     }
   }
+}
+
+export async function renderNodeToFile(
+  node: HTMLElement,
+  filenameBase: string,
+  width: number,
+  height: number,
+  format: ExportFormat = 'png',
+  pixelRatio: ExportScale = 2,
+  backgroundColor = '#000208'
+): Promise<File> {
+  const dataUrl = await renderNodeToDataUrl(
+    node,
+    width,
+    height,
+    format,
+    pixelRatio,
+    backgroundColor
+  );
+  const ext = format === 'jpeg' ? 'jpg' : 'png';
+  const mimeType = format === 'jpeg' ? 'image/jpeg' : 'image/png';
+  const blob = dataUrlToBlob(dataUrl, mimeType);
+  return new File([blob], `${filenameBase}.${ext}`, { type: mimeType });
+}
+
+export function canShareFiles(files: File[]): boolean {
+  if (typeof navigator === 'undefined') return false;
+  if (typeof navigator.share !== 'function') return false;
+  if (typeof navigator.canShare !== 'function') return false;
+  try {
+    return navigator.canShare({ files });
+  } catch {
+    return false;
+  }
+}
+
+export async function exportNodeAsImage(
+  node: HTMLElement,
+  filenameBase: string,
+  width: number,
+  height: number,
+  format: ExportFormat = 'png',
+  pixelRatio: ExportScale = 2,
+  backgroundColor = '#000208'
+): Promise<void> {
+  const dataUrl = await renderNodeToDataUrl(
+    node,
+    width,
+    height,
+    format,
+    pixelRatio,
+    backgroundColor
+  );
+  const ext = format === 'jpeg' ? 'jpg' : 'png';
+  const link = document.createElement('a');
+  link.download = `${filenameBase}.${ext}`;
+  link.href = dataUrl;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
 }
 
 export function readFileAsDataUrl(file: File): Promise<string> {

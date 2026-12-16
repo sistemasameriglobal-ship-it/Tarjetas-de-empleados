@@ -17,17 +17,20 @@ Aplicación web 100% local (client-side) con soporte **multi-marca** (**FORTUN**
 - **Activos de Marca independientes:**
   - **FORTUN:** Fondos oficiales integrados desde `public/assets/fondo-firma-horizontal.jpeg` y `public/assets/fondo-tarjeta-vertical.jpeg`, con reemplazo temporal y restauración en 1 clic.
   - **PRIMO CASH:** Fondos oficiales integrados desde `public/assets/primo-fondo-firma-horizontal.jpeg` y `public/assets/primo-fondo-tarjeta-vertical.jpeg` (con capa circular superior para que el medallón quede sobre la foto), más reemplazo temporal y restauración en 1 clic.
-- **Exportación en alta resolución:**
-  - **FORTUN:** `Nombre_Apellido_Tarjeta.png` / `Nombre_Apellido_Firma.png`
-  - **PRIMO CASH:** `Nombre_Apellido_PrimoCash_Tarjeta.png` / `Nombre_Apellido_PrimoCash_Firma.png`
+- **Exportación en alta resolución y compartir nativo:**
+  - **FORTUN:** `Nombre_Apellido_Tarjeta.png` / `Nombre_Apellido_Firma.png` (o `.jpg` según formato elegido).
+  - **PRIMO CASH:** `Nombre_Apellido_PrimoCash_Tarjeta.png` / `Nombre_Apellido_PrimoCash_Firma.png`.
   - Descarga individual o combinada + modal de vista ampliada.
+  - **Compartir por correo (Web Share API):** Genera ambos archivos de imagen en memoria y los envía como **2 archivos separados** (sin comprimir en `.zip`) mediante `navigator.share`, listos para adjuntar en apps de correo o mensajería compatibles (con aviso claro y alternativa de descarga en navegadores sin soporte).
 
 ## Estructura del Proyecto
 
 ```text
 public/assets/
 ├── fondo-firma-horizontal.jpeg         # Fondo oficial horizontal FORTUN
-└── fondo-tarjeta-vertical.jpeg         # Fondo oficial vertical FORTUN
+├── fondo-tarjeta-vertical.jpeg         # Fondo oficial vertical FORTUN
+├── primo-fondo-firma-horizontal.jpeg   # Fondo oficial horizontal PRIMO CASH
+└── primo-fondo-tarjeta-vertical.jpeg   # Fondo oficial vertical PRIMO CASH
 src/
 ├── components/
 │   ├── brand/

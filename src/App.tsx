@@ -6,6 +6,7 @@ import {
   Download,
   Eraser,
   History,
+  Mail,
   Maximize2,
   MessageCircle,
   Package,
@@ -48,7 +49,12 @@ import {
   saveHistory,
   saveLastProfile,
 } from './utils/storage';
-import { exportNodeAsImage, sanitizeFilename } from './utils/exportImage';
+import {
+  canShareFiles,
+  exportNodeAsImage,
+  renderNodeToFile,
+  sanitizeFilename,
+} from './utils/exportImage';
 import { FortunLionLogo } from './components/brand/FortunLionLogo';
 import { PrimoCashMedallion } from './components/brand/PrimoCashMedallion';
 import {
@@ -81,7 +87,9 @@ export function App() {
 
   const [exportFormat, setExportFormat] = useState<ExportFormat>('png');
   const [exportScale, setExportScale] = useState<ExportScale>(2);
-  const [exportingTarget, setExportingTarget] = useState<'none' | 'card' | 'sig' | 'both'>('none');
+  const [exportingTarget, setExportingTarget] = useState<
+    'none' | 'card' | 'sig' | 'both' | 'share'
+  >('none');
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [zoomModal, setZoomModal] = useState<'none' | 'sig' | 'card'>('none');
 
@@ -106,11 +114,11 @@ export function App() {
   const brandWebsites = isPrimo ? PRIMO_WEBSITE_PRESETS : WEBSITE_PRESETS;
   const brandRoles = isPrimo ? PRIMO_ROLE_PRESETS : ROLE_PRESETS;
 
-  const flashStatus = (msg: string) => {
+  const flashStatus = (msg: string, durationMs = 3400) => {
     setStatusMessage(msg);
     window.setTimeout(() => {
       setStatusMessage((curr) => (curr === msg ? null : curr));
-    }, 3200);
+    }, durationMs);
   };
 
   const handleSelectBrand = (nextBrand: BrandId) => {
@@ -351,6 +359,78 @@ export function App() {
     }
   };
 
+  const handleShareByEmail = async () => {
+    if (!cardExportRef.current || !sigExportRef.current || exportingTarget !== 'none') return;
+
+    if (typeof navigator === 'undefined' || typeof navigator.share !== 'function') {
+      flashStatus(
+        'Este navegador no soporta compartir archivos directamente. Usa "Descargar Ambos" o las descargas individuales.',
+        5200
+      );
+      return;
+    }
+
+    setExportingTarget('share');
+    try {
+      const prefix = getFilenamePrefix();
+      const tarjetaFile = await renderNodeToFile(
+        cardExportRef.current,
+        `${prefix}_Tarjeta`,
+        CARD_WIDTH,
+        CARD_HEIGHT,
+        exportFormat,
+        exportScale,
+        exportBgColor
+      );
+      const firmaFile = await renderNodeToFile(
+        sigExportRef.current,
+        `${prefix}_Firma`,
+        SIGNATURE_WIDTH,
+        SIGNATURE_HEIGHT,
+        exportFormat,
+        exportScale,
+        exportBgColor
+      );
+
+      const files = [tarjetaFile, firmaFile];
+      if (!canShareFiles(files)) {
+        flashStatus(
+          'Tu navegador o dispositivo no permite compartir múltiples imágenes directamente. Usa "Descargar Ambos" o las descargas individuales.',
+          5200
+        );
+        return;
+      }
+
+      const brandLabel = isPrimo ? 'PRIMO CASH' : 'FORTUN';
+      const employeeName = profile.fullName.trim() || 'Empleado';
+      const employeeRole = profile.role.trim();
+      const title = `Tarjeta Digital y Firma ${brandLabel} — ${employeeName}`;
+      const text = employeeRole
+        ? `Adjunto la Tarjeta Digital Vertical y la Firma de Correo Horizontal de ${employeeName} (${employeeRole}) — ${brandLabel}.`
+        : `Adjunto la Tarjeta Digital Vertical y la Firma de Correo Horizontal de ${employeeName} — ${brandLabel}.`;
+
+      await navigator.share({
+        files,
+        title,
+        text,
+      });
+
+      recordInHistory(profile);
+      flashStatus('Tarjeta y Firma compartidas por separado.');
+    } catch (err) {
+      const errName = (err as { name?: string } | null)?.name;
+      if (errName === 'AbortError') {
+        return;
+      }
+      flashStatus(
+        'No se pudo abrir el menú de compartir. Puedes usar "Descargar Ambos" o las descargas individuales.',
+        4800
+      );
+    } finally {
+      setExportingTarget('none');
+    }
+  };
+
   const renderSignature = (idPrefix: string) =>
     isPrimo ? (
       <PrimoHorizontalSignature
@@ -471,6 +551,17 @@ export function App() {
             >
               <Package className="h-3.5 w-3.5" />
               {exportingTarget === 'both' ? 'Descargando...' : 'Descargar Ambos'}
+            </button>
+
+            <button
+              type="button"
+              disabled={exportingTarget !== 'none'}
+              onClick={handleShareByEmail}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-600/20 px-3.5 py-2 text-xs font-semibold text-emerald-200 hover:bg-emerald-600/30 hover:text-white disabled:opacity-50 transition"
+              title="Compartir Tarjeta y Firma como 2 imágenes separadas mediante el menú del sistema"
+            >
+              <Mail className="h-3.5 w-3.5 text-emerald-400" />
+              {exportingTarget === 'share' ? 'Compartiendo...' : 'Compartir por correo'}
             </button>
           </div>
         </div>

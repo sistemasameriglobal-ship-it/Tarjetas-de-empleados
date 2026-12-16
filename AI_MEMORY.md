@@ -129,3 +129,18 @@ Registro cronológico de decisiones de arquitectura, diseño visual y cambios im
   3. **Capa superior (`z-20`):** Ventana circular (`border-radius: 50%`, `overflow: hidden`) posicionada en `(393, 650, 292×292)` con un duplicado de la misma imagen desplazado en `(-393, -650)`, manteniendo el medallón oficial nítido sobre la foto tanto en la vista previa como al exportar con `html-to-image` (todas las `<img>` se convierten a Base64 en `prepareImagesForExport()`).
 - En `PrimoHorizontalSignature.tsx`, el fondo oficial se ajusta sin recorte (`objectFit: 'fill'`), la foto circular (`262px`, `left: 60`, `top: 34`) queda alineada sobre la curva verde/dorada izquierda respetando el margen sobre la franja dorada inferior, y los bloques de Nombre/Cargo (`left: 344`) y 4 datos de contacto (`left: 916..1308`) quedan centrados en el área blanca antes del medallón derecho (`x = 1328`).
 - Mantenido el botón **"Restaurar fondos oficiales (PRIMO CASH)"** en `BrandAssetsSection`.
+
+---
+
+## 2026-12-16 — Compartir Tarjeta y Firma por Separado con Web Share API (v2.2.0)
+
+### Generación en memoria de 2 archivos de imagen independientes
+- En `src/utils/exportImage.ts` se refactorizó el motor de exportación extrayendo `renderNodeToDataUrl()` (que reutiliza `document.fonts.ready` y `prepareImagesForExport()` para evitar errores de CORS o imágenes en blanco) y se añadieron:
+  - `renderNodeToFile()`: convierte el Data URL generado a `Blob` en memoria (`dataUrlToBlob` vía `atob` + `Uint8Array`, sin llamadas `fetch` sobre `data:`) y construye un objeto `File` con nombre y MIME (`image/png` o `image/jpeg`) respetando la marca activa (`FORTUN` o `PRIMO CASH`), formato y escala (`1x / 2x / 3x`).
+  - `canShareFiles(files)`: valida `navigator.share` y `navigator.canShare({ files })` de forma segura.
+
+### Integración UX en `src/App.tsx`
+- Añadido el botón **"Compartir por correo"** junto a los controles de descarga en la barra superior, con estado de carga (`Compartiendo...`) y bloqueo de botones concurrentes durante la generación.
+- `handleShareByEmail()` genera por separado `tarjetaFile` (`*_Tarjeta.png|jpg` o `*_PrimoCash_Tarjeta.png|jpg`) y `firmaFile` (`*_Firma.png|jpg` o `*_PrimoCash_Firma.png|jpg`) — **nunca** comprimidos en `.zip` — y los pasa en un único arreglo `files: [tarjetaFile, firmaFile]` a `navigator.share({ files, title, text })` con asunto y descripción personalizados según nombre, cargo y marca del empleado.
+- Manejo limpio de `AbortError` cuando el usuario cancela el diálogo nativo del sistema (sin mostrar falsos errores) y mensaje informativo cuando el navegador o dispositivo no soporta compartir múltiples archivos, sugiriendo la descarga individual o combinada.
+- Actualizada la documentación en `README.md`.
