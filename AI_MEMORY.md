@@ -144,3 +144,14 @@ Registro cronológico de decisiones de arquitectura, diseño visual y cambios im
 - `handleShareByEmail()` genera por separado `tarjetaFile` (`*_Tarjeta.png|jpg` o `*_PrimoCash_Tarjeta.png|jpg`) y `firmaFile` (`*_Firma.png|jpg` o `*_PrimoCash_Firma.png|jpg`) — **nunca** comprimidos en `.zip` — y los pasa en un único arreglo `files: [tarjetaFile, firmaFile]` a `navigator.share({ files, title, text })` con asunto y descripción personalizados según nombre, cargo y marca del empleado.
 - Manejo limpio de `AbortError` cuando el usuario cancela el diálogo nativo del sistema (sin mostrar falsos errores) y mensaje informativo cuando el navegador o dispositivo no soporta compartir múltiples archivos, sugiriendo la descarga individual o combinada.
 - Actualizada la documentación en `README.md`.
+
+---
+
+## 2026-12-16 — Saludo Dinámico por Hora al Compartir por Correo (v2.2.1)
+
+### Saludo automático según la hora local y plantilla personalizada
+- En `src/utils/exportImage.ts` se agregaron los helpers puros:
+  - `getGreetingByHour(date = new Date())`: devuelve `"buenos días"` (`00:00–11:59`), `"buenas tardes"` (`12:00–18:59`) o `"buenas noches"` (`19:00–23:59`) usando `date.getHours()`.
+  - `buildShareText(employeeName, date = new Date())`: genera el texto exacto de envío (`Hola, {saludo}, espero estes muy bien, ya quedo lista la tarjeta digital y la firma de correo de {nombreEmpleado}, cualquier cambio que necesiten me van contando, que les vaya muy bien 😁`) con fallback limpio (`"este empleado"`) si el nombre está vacío.
+- En `src/App.tsx`, `handleShareByEmail()` usa `buildShareText(profile.fullName)` como `text` de `navigator.share({ files: [tarjetaFile, firmaFile], title, text })`, manteniendo el envío en memoria de las 2 imágenes separadas sin `.zip`.
+- Actualizado `README.md` documentando el saludo dinámico por hora junto al flujo de Web Share API.

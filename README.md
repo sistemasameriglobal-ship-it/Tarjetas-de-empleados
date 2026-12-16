@@ -21,7 +21,7 @@ Aplicación web 100% local (client-side) con soporte **multi-marca** (**FORTUN**
   - **FORTUN:** `Nombre_Apellido_Tarjeta.png` / `Nombre_Apellido_Firma.png` (o `.jpg` según formato elegido).
   - **PRIMO CASH:** `Nombre_Apellido_PrimoCash_Tarjeta.png` / `Nombre_Apellido_PrimoCash_Firma.png`.
   - Descarga individual o combinada + modal de vista ampliada.
-  - **Compartir por correo (Web Share API):** Genera ambos archivos de imagen en memoria y los envía como **2 archivos separados** (sin comprimir en `.zip`) mediante `navigator.share`, listos para adjuntar en apps de correo o mensajería compatibles (con aviso claro y alternativa de descarga en navegadores sin soporte).
+  - **Compartir por correo (Web Share API):** Genera ambos archivos de imagen en memoria y los envía como **2 archivos separados** (sin comprimir en `.zip`) mediante `navigator.share`, acompañado de un mensaje listo con **saludo dinámico según la hora local** (`buenos días` / `buenas tardes` / `buenas noches`) y el nombre del empleado (con aviso claro y alternativa de descarga en navegadores sin soporte).
 
 ## Estructura del Proyecto
 

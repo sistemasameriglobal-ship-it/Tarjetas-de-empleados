@@ -152,6 +152,19 @@ export async function renderNodeToFile(
   return new File([blob], `${filenameBase}.${ext}`, { type: mimeType });
 }
 
+export function getGreetingByHour(date: Date = new Date()): string {
+  const hour = date.getHours();
+  if (hour < 12) return 'buenos días';
+  if (hour <= 18) return 'buenas tardes';
+  return 'buenas noches';
+}
+
+export function buildShareText(employeeName: string, date: Date = new Date()): string {
+  const greeting = getGreetingByHour(date);
+  const cleanName = employeeName.trim() || 'este empleado';
+  return `Hola, ${greeting}, espero estes muy bien, ya quedo lista la tarjeta digital y la firma de correo de ${cleanName}, cualquier cambio que necesiten me van contando, que les vaya muy bien 😁`;
+}
+
 export function canShareFiles(files: File[]): boolean {
   if (typeof navigator === 'undefined') return false;
   if (typeof navigator.share !== 'function') return false;

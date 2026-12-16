@@ -50,6 +50,7 @@ import {
   saveLastProfile,
 } from './utils/storage';
 import {
+  buildShareText,
   canShareFiles,
   exportNodeAsImage,
   renderNodeToFile,
@@ -402,12 +403,9 @@ export function App() {
       }
 
       const brandLabel = isPrimo ? 'PRIMO CASH' : 'FORTUN';
-      const employeeName = profile.fullName.trim() || 'Empleado';
-      const employeeRole = profile.role.trim();
-      const title = `Tarjeta Digital y Firma ${brandLabel} — ${employeeName}`;
-      const text = employeeRole
-        ? `Adjunto la Tarjeta Digital Vertical y la Firma de Correo Horizontal de ${employeeName} (${employeeRole}) — ${brandLabel}.`
-        : `Adjunto la Tarjeta Digital Vertical y la Firma de Correo Horizontal de ${employeeName} — ${brandLabel}.`;
+      const employeeName = profile.fullName.trim();
+      const title = `Tarjeta Digital y Firma ${brandLabel} — ${employeeName || 'Empleado'}`;
+      const text = buildShareText(employeeName);
 
       await navigator.share({
         files,
