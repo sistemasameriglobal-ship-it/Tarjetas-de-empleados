@@ -57,8 +57,6 @@ import {
   renderNodeToFile,
   sanitizeFilename,
 } from './utils/exportImage';
-import { FortunLionLogo } from './components/brand/FortunLionLogo';
-import { PrimoCashMedallion } from './components/brand/PrimoCashMedallion';
 import {
   HorizontalSignature,
   SIGNATURE_HEIGHT,
@@ -487,11 +485,11 @@ export function App() {
         <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-800 bg-[#0d1424] p-1">
-              {isPrimo ? (
-                <PrimoCashMedallion size={28} idPrefix="header-primo" />
-              ) : (
-                <FortunLionLogo tone="white" idPrefix="header-lion" className="h-full w-full" />
-              )}
+              <img
+                src={`${import.meta.env.BASE_URL}logo.png`}
+                alt="Fortun ID Studio"
+                className="h-full w-full object-contain brightness-0 invert"
+              />
             </div>
             <div>
               <h1 className="text-sm font-bold tracking-wide text-white sm:text-base">

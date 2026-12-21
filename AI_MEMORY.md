@@ -189,3 +189,12 @@ Registro cronológico de decisiones de arquitectura, diseño visual y cambios im
   4. `Mínima (Teléfono + Correo)` (`phone-email`)
   5. `Mínima (Teléfono + WhatsApp + Correo)` (`phone-whatsapp-email`)
 - Sincronizadas las menciones en `README.md`.
+
+---
+
+## 2026-12-21 — Favicon y Logo de Cabecera en Blanco con `public/logo.png` (v2.3.2)
+
+- Enlazado `public/logo.png` como favicon (`icon` y `apple-touch-icon`) en `index.html` usando `%BASE_URL%logo.png` para asegurar carga sin 404 en desarrollo y en despliegues de producción (Vercel).
+- Reemplazado únicamente el ícono de marca en la cabecera de la UI (`src/App.tsx`) por `${import.meta.env.BASE_URL}logo.png` con filtro CSS `brightness-0 invert` (`object-contain`) para renderizarlo en blanco puro manteniendo sus proporciones exactas.
+- **Sin cambios en renderizadores ni exportación:** No se modificaron `VerticalCard.tsx`, `HorizontalSignature.tsx`, `PrimoVerticalCard.tsx`, `PrimoHorizontalSignature.tsx`, `FortunLionLogo.tsx`, `PrimoCashMedallion.tsx`, `src/utils/exportImage.ts` ni los fondos oficiales/personalizados.
+- Actualizada la estructura documentada en `README.md`.

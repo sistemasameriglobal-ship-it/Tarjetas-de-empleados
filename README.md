@@ -28,11 +28,13 @@ Aplicación web 100% local (client-side) con soporte **multi-marca** (**FORTUN**
 ## Estructura del Proyecto
 
 ```text
-public/assets/
-├── fondo-firma-horizontal.jpeg         # Fondo oficial horizontal FORTUN
-├── fondo-tarjeta-vertical.jpeg         # Fondo oficial vertical FORTUN
-├── primo-fondo-firma-horizontal.jpeg   # Fondo oficial horizontal PRIMO CASH
-└── primo-fondo-tarjeta-vertical.jpeg   # Fondo oficial vertical PRIMO CASH
+public/
+├── logo.png                            # Favicon y logo de cabecera de la app (en blanco en UI)
+└── assets/
+    ├── fondo-firma-horizontal.jpeg     # Fondo oficial horizontal FORTUN
+    ├── fondo-tarjeta-vertical.jpeg     # Fondo oficial vertical FORTUN
+    ├── primo-fondo-firma-horizontal.jpeg   # Fondo oficial horizontal PRIMO CASH
+    └── primo-fondo-tarjeta-vertical.jpeg   # Fondo oficial vertical PRIMO CASH
 src/
 ├── components/
 │   ├── brand/
