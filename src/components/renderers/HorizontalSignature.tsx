@@ -60,7 +60,8 @@ export const HorizontalSignature: React.FC<HorizontalSignatureProps> = ({
 
   const displayEmail = hasEmail ? profile.email : 'correo@fortunadvance.com';
   const emailLen = displayEmail.trim().length;
-  const emailFontSize = emailLen > 30 ? 17.5 : emailLen > 24 ? 19.5 : isPhoneEmailOnly ? 23 : 21.5;
+  const emailFontSize =
+    emailLen > 32 ? 16.5 : emailLen > 27 ? 18 : emailLen > 22 ? 19.5 : isPhoneEmailOnly ? 21.5 : 21;
 
   const phoneFontSize =
     effectivePhoneCount >= 4
@@ -68,36 +69,44 @@ export const HorizontalSignature: React.FC<HorizontalSignatureProps> = ({
       : effectivePhoneCount === 3
         ? 19
         : isPhoneEmailOnly
-          ? 23
+          ? 22
           : isPhoneWaEmailOnly
-            ? 22
+            ? 21
             : 20.5;
   const phoneLineHeight = effectivePhoneCount >= 4 ? 1.2 : 1.3;
 
-  // Dynamic Y centers & vertical line span based on variant (2, 3, or 4 nodes)
+  // Dynamic Y centers, horizontal placement & vertical line span based on variant (2, 3, or 4 nodes)
   const layout = isPhoneEmailOnly
     ? {
-        phoneY: 148,
+        phoneY: 158,
         whatsappY: -1,
-        emailY: 232,
+        emailY: 222,
         webY: -1,
         addressY: -1,
-        nodes: [148, 232],
-        lineStartY: 102,
-        lineEndY: 278,
-        badgeSize: 42,
+        nodes: [158, 222],
+        lineStartY: 126,
+        lineEndY: 254,
+        lineLeft: 814,
+        rowLeft: 852,
+        rowWidth: 422,
+        rowGap: 14,
+        badgeSize: 38,
       }
     : isPhoneWaEmailOnly
       ? {
-          phoneY: 122,
+          phoneY: 130,
           whatsappY: 190,
-          emailY: 258,
+          emailY: 250,
           webY: -1,
           addressY: -1,
-          nodes: [122, 190, 258],
-          lineStartY: 78,
-          lineEndY: 302,
-          badgeSize: 40,
+          nodes: [130, 190, 250],
+          lineStartY: 96,
+          lineEndY: 284,
+          lineLeft: 818,
+          rowLeft: 856,
+          rowWidth: 416,
+          rowGap: 14,
+          badgeSize: 38,
         }
       : effectivePhoneCount >= 4
         ? {
@@ -109,6 +118,10 @@ export const HorizontalSignature: React.FC<HorizontalSignatureProps> = ({
             nodes: [94, 162, 229, 296],
             lineStartY: 54,
             lineEndY: 326,
+            lineLeft: 828,
+            rowLeft: 868,
+            rowWidth: 394,
+            rowGap: 16,
             badgeSize: 38,
           }
         : {
@@ -120,6 +133,10 @@ export const HorizontalSignature: React.FC<HorizontalSignatureProps> = ({
             nodes: [90, 156, 226, 296],
             lineStartY: 54,
             lineEndY: 326,
+            lineLeft: 828,
+            rowLeft: 868,
+            rowWidth: 394,
+            rowGap: 16,
             badgeSize: 38,
           };
 
@@ -271,7 +288,7 @@ export const HorizontalSignature: React.FC<HorizontalSignatureProps> = ({
         viewBox={`0 0 24 ${SIGNATURE_HEIGHT}`}
         style={{
           position: 'absolute',
-          left: 828,
+          left: layout.lineLeft,
           top: 0,
           zIndex: 2,
           display: 'block',
@@ -307,13 +324,13 @@ export const HorizontalSignature: React.FC<HorizontalSignatureProps> = ({
       <div
         style={{
           position: 'absolute',
-          left: 868,
+          left: layout.rowLeft,
           top: layout.phoneY,
           transform: 'translateY(-50%)',
-          width: 394,
+          width: layout.rowWidth,
           display: 'flex',
           alignItems: 'center',
-          gap: 16,
+          gap: layout.rowGap,
           zIndex: 2,
         }}
       >
@@ -397,13 +414,13 @@ export const HorizontalSignature: React.FC<HorizontalSignatureProps> = ({
         <div
           style={{
             position: 'absolute',
-            left: 868,
+            left: layout.rowLeft,
             top: layout.whatsappY,
             transform: 'translateY(-50%)',
-            width: 394,
+            width: layout.rowWidth,
             display: 'flex',
             alignItems: 'center',
-            gap: 16,
+            gap: layout.rowGap,
             zIndex: 2,
           }}
         >
@@ -438,13 +455,13 @@ export const HorizontalSignature: React.FC<HorizontalSignatureProps> = ({
       <div
         style={{
           position: 'absolute',
-          left: 868,
+          left: layout.rowLeft,
           top: layout.emailY,
           transform: 'translateY(-50%)',
-          width: 394,
+          width: layout.rowWidth,
           display: 'flex',
           alignItems: 'center',
-          gap: 16,
+          gap: layout.rowGap,
           zIndex: 2,
         }}
       >

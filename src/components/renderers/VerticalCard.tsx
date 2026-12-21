@@ -55,11 +55,11 @@ export const VerticalCard: React.FC<VerticalCardProps> = ({
 
   const showEmail = isPhoneEmailOnly || isPhoneWaEmailOnly || profile.showEmailOnCard;
 
-  // Dynamic Y centers for 2-node, 3-node, or 4-node contact layouts
+  // Dynamic Y centers & horizontal centering for 2-node, 3-node, or 4-node contact layouts
   const rowY = isPhoneEmailOnly
-    ? { phone: 1475, whatsapp: -1, email: 1635, web: -1, address: -1 }
+    ? { phone: 1390, whatsapp: -1, email: 1506, web: -1, address: -1 }
     : isPhoneWaEmailOnly
-      ? { phone: 1418, whatsapp: 1560, email: 1702, web: -1, address: -1 }
+      ? { phone: 1384, whatsapp: 1500, email: 1616, web: -1, address: -1 }
       : showEmail
         ? { phone: 1368, whatsapp: -1, email: 1496, web: 1626, address: 1758 }
         : { phone: 1418, whatsapp: -1, email: -1, web: 1560, address: 1702 };
@@ -72,8 +72,13 @@ export const VerticalCard: React.FC<VerticalCardProps> = ({
         ? [rowY.phone, rowY.email, rowY.web, rowY.address]
         : [rowY.phone, rowY.web, rowY.address];
 
-  const lineStartY = nodePositions[0] - (isPhoneEmailOnly ? 70 : 58);
-  const lineEndY = nodePositions[nodePositions.length - 1] + (isPhoneEmailOnly ? 70 : 58);
+  const lineCap = isPhoneEmailOnly ? 46 : isPhoneWaEmailOnly ? 48 : 58;
+  const lineStartY = nodePositions[0] - lineCap;
+  const lineEndY = nodePositions[nodePositions.length - 1] + lineCap;
+
+  const lineLeft = isPhoneEmailOnly ? 192 : isPhoneWaEmailOnly ? 186 : 176;
+  const rowLeft = isPhoneEmailOnly ? 268 : isPhoneWaEmailOnly ? 262 : 252;
+  const rowWidth = isPhoneEmailOnly ? 710 : isPhoneWaEmailOnly ? 716 : 720;
 
   // Adaptive typography for long names/emails/multi-phone
   const displayName = hasName ? profile.fullName : 'Nombre Apellido';
@@ -194,7 +199,7 @@ export const VerticalCard: React.FC<VerticalCardProps> = ({
         viewBox={`0 0 40 ${CARD_HEIGHT}`}
         style={{
           position: 'absolute',
-          left: 176,
+          left: lineLeft,
           top: 0,
           zIndex: 2,
           display: 'block',
@@ -229,10 +234,10 @@ export const VerticalCard: React.FC<VerticalCardProps> = ({
       <div
         style={{
           position: 'absolute',
-          left: 252,
+          left: rowLeft,
           top: rowY.phone,
           transform: 'translateY(-50%)',
-          width: 720,
+          width: rowWidth,
           display: 'flex',
           alignItems: 'center',
           gap: 28,
@@ -321,10 +326,10 @@ export const VerticalCard: React.FC<VerticalCardProps> = ({
         <div
           style={{
             position: 'absolute',
-            left: 252,
+            left: rowLeft,
             top: rowY.whatsapp,
             transform: 'translateY(-50%)',
-            width: 720,
+            width: rowWidth,
             display: 'flex',
             alignItems: 'center',
             gap: 28,
@@ -363,10 +368,10 @@ export const VerticalCard: React.FC<VerticalCardProps> = ({
         <div
           style={{
             position: 'absolute',
-            left: 252,
+            left: rowLeft,
             top: rowY.email,
             transform: 'translateY(-50%)',
-            width: 720,
+            width: rowWidth,
             display: 'flex',
             alignItems: 'center',
             gap: 28,

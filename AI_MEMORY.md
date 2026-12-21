@@ -206,3 +206,16 @@ Registro cronológico de decisiones de arquitectura, diseño visual y cambios im
 - Actualizado `public/logo.png` con el nuevo emblema completo del león con arco en blanco puro (`1024×1024`, fondo transparente `A=0`), mantenido como logo de cabecera en `src/App.tsx` (`${import.meta.env.BASE_URL}logo.png` con `object-contain brightness-0 invert`).
 - Actualizado `index.html` con parámetro de versión (`%BASE_URL%logo.png?v=2`) en `icon` y `apple-touch-icon` para forzar la actualización del favicon en caché del navegador.
 - **Sin cambios en tarjetas ni firmas:** Intactos todos los renderizadores, SVGs de marca, fondos y motor de exportación.
+
+---
+
+## 2026-12-21 — Ajuste Fino de Espaciado en Variantes Mínimas (2 y 3 Nodos) y Corrección de Correo en Firma (v2.3.4)
+
+### Compactación vertical y centrado en Tarjeta Vertical (`src/components/renderers/VerticalCard.tsx`)
+- **Variante 4 (`phone-email`, 2 nodos):** Acercado el bloque de contacto al bloque de Nombre/Cargo y reducida la distancia entre filas (`y = 1390` y `y = 1506`, paso `116px`), recortando la línea vertical con márgenes simétricos cortos (`y = 1344..1552`, cap `46px`) y centrando mejor el conjunto respecto al marco blanco en "U" (`lineLeft: 192`, `rowLeft: 268`, `rowWidth: 710`).
+- **Variante 5 (`phone-whatsapp-email`, 3 nodos):** Unificado el mismo ritmo vertical compacto (`y = 1384, 1500, 1616`, paso `116px`, línea `y = 1336..1664`, `lineLeft: 186`, `rowLeft: 262`).
+
+### Compactación y prevención de truncamiento en Firma Horizontal (`src/components/renderers/HorizontalSignature.tsx`)
+- **Variante 4 (`phone-email`, 2 nodos):** Reducida la separación vertical (`y = 158, 222`, paso `64px`) y acortada la línea vertical (`y = 126..254`), acercando el bloque hacia `Nombre / FORTUN` (`lineLeft: 814`, `rowLeft: 852`, `rowWidth: 422`, `rowGap: 14`, `badgeSize: 38`).
+- **Variante 5 (`phone-whatsapp-email`, 3 nodos):** Ritmo vertical compacto coherente (`y = 130, 190, 250`, paso `60px`, línea `y = 96..284`, `lineLeft: 818`, `rowLeft: 856`, `rowWidth: 416`).
+- **Corrección de truncamiento del correo:** Ajustada la escala tipográfica del correo (`19.5px` para 23–27 caracteres, `18px` para 28–32 y `16.5px` para >32) + mayor ancho útil (`422px`) para que `correo@fortunadvance.com` se muestre completo sin `...` tanto en vista previa como en exportación 1:1.
