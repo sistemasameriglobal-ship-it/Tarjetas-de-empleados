@@ -81,7 +81,7 @@ export const VARIANT_CONFIGS: Record<VariantId, VariantConfig> = {
   closing: {
     id: 'closing',
     shortName: 'Variante 1',
-    title: 'Closing (Tel + Ext + WhatsApp)',
+    title: 'Completa con Extensión y WhatsApp',
     description: 'Teléfono principal con extensión + línea directa de WhatsApp. 4 nodos en ambos formatos.',
     defaultRole: 'Closing',
     defaultShowEmailOnCard: true,
@@ -98,7 +98,7 @@ export const VARIANT_CONFIGS: Record<VariantId, VariantConfig> = {
   'advisor-multi': {
     id: 'advisor-multi',
     shortName: 'Variante 2',
-    title: 'Business Advisor Multi-línea',
+    title: 'Completa Multi-línea (hasta 4 tel.)',
     description: 'Hasta 4 teléfonos apilados con auto-ajuste tipográfico. 4 nodos en ambos formatos.',
     defaultRole: 'Business Advisor',
     defaultShowEmailOnCard: true,
@@ -122,7 +122,7 @@ export const VARIANT_CONFIGS: Record<VariantId, VariantConfig> = {
   'advisor-compact': {
     id: 'advisor-compact',
     shortName: 'Variante 3',
-    title: 'Business Advisor Compacta (+1)',
+    title: 'Compacta (+1) sin Correo en Tarjeta',
     description: '2 teléfonos con prefijo +1. Firma con 4 nodos; tarjeta con 3 nodos (sin correo por defecto).',
     defaultRole: 'Business Advisor',
     defaultShowEmailOnCard: false,
@@ -139,7 +139,7 @@ export const VARIANT_CONFIGS: Record<VariantId, VariantConfig> = {
   'phone-email': {
     id: 'phone-email',
     shortName: 'Variante 4',
-    title: 'Solo Número y Correo',
+    title: 'Mínima (Teléfono + Correo)',
     description: 'Únicamente teléfono principal y correo. 2 nodos centrados en firma y tarjeta (sin web ni dirección).',
     defaultRole: 'Business Advisor',
     defaultShowEmailOnCard: true,
@@ -155,7 +155,7 @@ export const VARIANT_CONFIGS: Record<VariantId, VariantConfig> = {
   'phone-whatsapp-email': {
     id: 'phone-whatsapp-email',
     shortName: 'Variante 5',
-    title: 'Número, WhatsApp y Correo',
+    title: 'Mínima (Teléfono + WhatsApp + Correo)',
     description: 'Teléfono principal, WhatsApp y correo en filas separadas. 3 nodos centrados en firma y tarjeta (sin web ni dirección).',
     defaultRole: 'Business Advisor',
     defaultShowEmailOnCard: true,

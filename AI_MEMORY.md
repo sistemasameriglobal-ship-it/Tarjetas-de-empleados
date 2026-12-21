@@ -177,3 +177,15 @@ Registro cronológico de decisiones de arquitectura, diseño visual y cambios im
 ### UI y documentación
 - Expuestas las 5 variantes de FORTUN en el selector de `src/App.tsx`, con badges dinámicos de nodos (`2 nodos` / `3 nodos` / `4 nodos`) e indicador discreto `"Oculto en esta variante"` en Sitio Web y Dirección cuando se seleccionan variantes sin web/ubicación.
 - Actualizado `README.md`.
+
+---
+
+## 2026-12-21 — Renombrado Visual de las 5 Variantes FORTUN (v2.3.1)
+
+- Actualizados únicamente los títulos visibles (`title`) de las 5 variantes de FORTUN en `src/presets.ts` (manteniendo intactos los IDs internos, lógica y estilos) para describirlas por contenido y no por cargo:
+  1. `Completa con Extensión y WhatsApp` (`closing`)
+  2. `Completa Multi-línea (hasta 4 tel.)` (`advisor-multi`)
+  3. `Compacta (+1) sin Correo en Tarjeta` (`advisor-compact`)
+  4. `Mínima (Teléfono + Correo)` (`phone-email`)
+  5. `Mínima (Teléfono + WhatsApp + Correo)` (`phone-whatsapp-email`)
+- Sincronizadas las menciones en `README.md`.
