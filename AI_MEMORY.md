@@ -198,3 +198,11 @@ Registro cronológico de decisiones de arquitectura, diseño visual y cambios im
 - Reemplazado únicamente el ícono de marca en la cabecera de la UI (`src/App.tsx`) por `${import.meta.env.BASE_URL}logo.png` con filtro CSS `brightness-0 invert` (`object-contain`) para renderizarlo en blanco puro manteniendo sus proporciones exactas.
 - **Sin cambios en renderizadores ni exportación:** No se modificaron `VerticalCard.tsx`, `HorizontalSignature.tsx`, `PrimoVerticalCard.tsx`, `PrimoHorizontalSignature.tsx`, `FortunLionLogo.tsx`, `PrimoCashMedallion.tsx`, `src/utils/exportImage.ts` ni los fondos oficiales/personalizados.
 - Actualizada la estructura documentada en `README.md`.
+
+---
+
+## 2026-12-21 — Actualización del Emblema del León en Favicon y Cabecera (v2.3.3)
+
+- Actualizado `public/logo.png` con el nuevo emblema completo del león con arco en blanco puro (`1024×1024`, fondo transparente `A=0`), mantenido como logo de cabecera en `src/App.tsx` (`${import.meta.env.BASE_URL}logo.png` con `object-contain brightness-0 invert`).
+- Actualizado `index.html` con parámetro de versión (`%BASE_URL%logo.png?v=2`) en `icon` y `apple-touch-icon` para forzar la actualización del favicon en caché del navegador.
+- **Sin cambios en tarjetas ni firmas:** Intactos todos los renderizadores, SVGs de marca, fondos y motor de exportación.
