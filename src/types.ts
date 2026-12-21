@@ -1,6 +1,11 @@
 export type BrandId = 'fortun' | 'primo-cash';
 
-export type VariantId = 'closing' | 'advisor-multi' | 'advisor-compact';
+export type VariantId =
+  | 'closing'
+  | 'advisor-multi'
+  | 'advisor-compact'
+  | 'phone-email'
+  | 'phone-whatsapp-email';
 
 export interface PhoneLine {
   id: string;

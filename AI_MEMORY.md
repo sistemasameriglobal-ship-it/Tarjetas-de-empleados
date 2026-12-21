@@ -155,3 +155,25 @@ Registro cronológico de decisiones de arquitectura, diseño visual y cambios im
   - `buildShareText(employeeName, date = new Date())`: genera el texto exacto de envío (`Hola, {saludo}, espero estes muy bien, ya quedo lista la tarjeta digital y la firma de correo de {nombreEmpleado}, cualquier cambio que necesiten me van contando, que les vaya muy bien 😁`) con fallback limpio (`"este empleado"`) si el nombre está vacío.
 - En `src/App.tsx`, `handleShareByEmail()` usa `buildShareText(profile.fullName)` como `text` de `navigator.share({ files: [tarjetaFile, firmaFile], title, text })`, manteniendo el envío en memoria de las 2 imágenes separadas sin `.zip`.
 - Actualizado `README.md` documentando el saludo dinámico por hora junto al flujo de Web Share API.
+
+---
+
+## 2026-12-21 — 2 Nuevas Variantes Minimalistas para FORTUN en Firmas y Tarjetas (v2.3.0)
+
+### Nuevos tipos y presets no destructivos
+- Extendido `VariantId` en `src/types.ts` con `'phone-email'` y `'phone-whatsapp-email'`.
+- Registradas ambas variantes en `src/presets.ts` (`VARIANT_CONFIGS` y `FORTUN_VARIANT_ORDER`) con la bandera `includeWebAndAddress: false` para omitir sitio web y dirección en ambos formatos sin sobrescribir ni perder foto, nombre, cargo, teléfono, correo ni presets corporativos al cambiar de variante.
+
+### Redistribución dinámica de filas y nodos (2 y 3 nodos)
+- **Firma Horizontal (`src/components/renderers/HorizontalSignature.tsx`, `1600×380`):**
+  - `phone-email` (**2 nodos**): teléfono principal y correo centrados verticalmente en `y = 148` y `y = 232` (línea vertical `y = 102..278`, badges `42px`).
+  - `phone-whatsapp-email` (**3 nodos**): teléfono principal (`y = 122`), fila dedicada de WhatsApp con `WhatsAppBadgeIcon` (`y = 190`) y correo (`y = 258`, línea vertical `y = 78..302`, badges `40px`).
+  - Se omiten las filas de sitio web y dirección manteniendo exactamente el mismo fondo oficial/personalizado y capas limpias.
+- **Tarjeta Vertical (`src/components/renderers/VerticalCard.tsx`, `1080×1920`):**
+  - `phone-email` (**2 nodos**): teléfono (`y = 1475`) y correo (`y = 1635`) centrados con línea vertical `y = 1405..1705`.
+  - `phone-whatsapp-email` (**3 nodos**): teléfono (`y = 1418`), fila dedicada de WhatsApp (`y = 1560`, badge `70px`) y correo (`y = 1702`) con línea vertical `y = 1360..1760`.
+  - Paridad completa en vista previa, modal de zoom, stage offscreen 1:1 (`html-to-image` + `prepareImagesForExport()`) y envío por Web Share API.
+
+### UI y documentación
+- Expuestas las 5 variantes de FORTUN en el selector de `src/App.tsx`, con badges dinámicos de nodos (`2 nodos` / `3 nodos` / `4 nodos`) e indicador discreto `"Oculto en esta variante"` en Sitio Web y Dirección cuando se seleccionan variantes sin web/ubicación.
+- Actualizado `README.md`.

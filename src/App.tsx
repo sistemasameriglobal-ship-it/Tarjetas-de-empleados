@@ -29,6 +29,7 @@ import {
   adaptPhonesToVariant,
   createEmptyPrimoPhones,
   createInitialProfile,
+  FORTUN_VARIANT_ORDER,
   OFFICE_PRESETS,
   PRIMO_DEFAULTS,
   PRIMO_OFFICE_PRESETS,
@@ -98,6 +99,26 @@ export function App() {
   const cardExportRef = useRef<HTMLDivElement>(null);
 
   const isPrimo = profile.brand === 'primo-cash';
+  const currentFortunCfg = VARIANT_CONFIGS[profile.variant] ?? VARIANT_CONFIGS.closing;
+  const showWebAndAddressInCurrent = isPrimo || currentFortunCfg.includeWebAndAddress;
+
+  const signatureNodesBadge = isPrimo
+    ? 'PRIMO CASH'
+    : profile.variant === 'phone-email'
+      ? '2 nodos'
+      : profile.variant === 'phone-whatsapp-email'
+        ? '3 nodos'
+        : '4 nodos';
+
+  const cardNodesBadge = isPrimo
+    ? 'PRIMO CASH'
+    : profile.variant === 'phone-email'
+      ? '2 nodos'
+      : profile.variant === 'phone-whatsapp-email'
+        ? '3 nodos'
+        : profile.showEmailOnCard
+          ? '4 nodos'
+          : '3 nodos (sin correo)';
 
   // Persist current profile automatically
   useEffect(() => {
@@ -628,7 +649,7 @@ export function App() {
               </div>
 
               <div className="grid grid-cols-1 gap-2">
-                {(['closing', 'advisor-multi', 'advisor-compact'] as VariantId[]).map((vId) => {
+                {FORTUN_VARIANT_ORDER.map((vId) => {
                   const cfg = VARIANT_CONFIGS[vId];
                   const active = profile.variant === vId;
                   return (
@@ -822,11 +843,11 @@ export function App() {
               </div>
             </div>
 
-            {/* Email + Toggle for Vertical Card (FORTUN only) */}
+            {/* Email + Toggle for Vertical Card (FORTUN standard variants only) */}
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <label className="text-xs font-medium text-slate-300">Correo Electrónico</label>
-                {!isPrimo && (
+                {!isPrimo && currentFortunCfg.includeWebAndAddress && (
                   <label className="inline-flex cursor-pointer items-center gap-2 text-[11px] text-slate-400">
                     <span>Mostrar en tarjeta</span>
                     <input
@@ -856,9 +877,16 @@ export function App() {
             </div>
 
             {/* Website + Presets */}
-            <div>
+            <div className={showWebAndAddressInCurrent ? '' : 'opacity-50'}>
               <div className="mb-1.5 flex items-center justify-between gap-2">
-                <label className="text-xs font-medium text-slate-300">Sitio Web</label>
+                <label className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-300">
+                  Sitio Web
+                  {!showWebAndAddressInCurrent && (
+                    <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-normal text-slate-400">
+                      Oculto en esta variante
+                    </span>
+                  )}
+                </label>
                 <div className="flex gap-1.5">
                   {brandWebsites.map((site) => (
                     <button
@@ -890,9 +918,16 @@ export function App() {
             </div>
 
             {/* Address + Presets */}
-            <div className="space-y-2">
+            <div className={`space-y-2 ${showWebAndAddressInCurrent ? '' : 'opacity-50'}`}>
               <div className="flex items-center justify-between">
-                <label className="text-xs font-medium text-slate-300">Dirección de Oficina</label>
+                <label className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-300">
+                  Dirección de Oficina
+                  {!showWebAndAddressInCurrent && (
+                    <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-normal text-slate-400">
+                      Oculto en esta variante
+                    </span>
+                  )}
+                </label>
                 <button
                   type="button"
                   onClick={handleSaveCustomOffice}
@@ -1045,7 +1080,7 @@ export function App() {
                       : 'bg-sky-500/15 text-sky-300'
                   }`}
                 >
-                  {isPrimo ? 'PRIMO CASH' : '4 nodos'}
+                  {signatureNodesBadge}
                 </span>
               </div>
               <div className="flex items-center gap-1.5">
@@ -1089,11 +1124,7 @@ export function App() {
                       : 'bg-sky-500/15 text-sky-300'
                   }`}
                 >
-                  {isPrimo
-                    ? 'PRIMO CASH'
-                    : profile.showEmailOnCard
-                      ? '4 nodos'
-                      : '3 nodos (sin correo)'}
+                  {cardNodesBadge}
                 </span>
               </div>
               <div className="flex items-center gap-1.5">

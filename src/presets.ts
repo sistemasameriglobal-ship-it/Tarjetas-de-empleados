@@ -61,12 +61,21 @@ export interface VariantConfig {
   description: string;
   defaultRole: string;
   defaultShowEmailOnCard: boolean;
+  includeWebAndAddress: boolean;
   defaultWebsite: string;
   defaultAddressLine1: string;
   defaultAddressLine2: string;
   phonePlaceholders: string[];
   createEmptyPhones: () => PhoneLine[];
 }
+
+export const FORTUN_VARIANT_ORDER: VariantId[] = [
+  'closing',
+  'advisor-multi',
+  'advisor-compact',
+  'phone-email',
+  'phone-whatsapp-email',
+];
 
 export const VARIANT_CONFIGS: Record<VariantId, VariantConfig> = {
   closing: {
@@ -76,6 +85,7 @@ export const VARIANT_CONFIGS: Record<VariantId, VariantConfig> = {
     description: 'Teléfono principal con extensión + línea directa de WhatsApp. 4 nodos en ambos formatos.',
     defaultRole: 'Closing',
     defaultShowEmailOnCard: true,
+    includeWebAndAddress: true,
     defaultWebsite: 'fortunfunding.com',
     defaultAddressLine1: '3670 NW 6th ST',
     defaultAddressLine2: 'MIAMI FL 33125',
@@ -92,6 +102,7 @@ export const VARIANT_CONFIGS: Record<VariantId, VariantConfig> = {
     description: 'Hasta 4 teléfonos apilados con auto-ajuste tipográfico. 4 nodos en ambos formatos.',
     defaultRole: 'Business Advisor',
     defaultShowEmailOnCard: true,
+    includeWebAndAddress: true,
     defaultWebsite: 'fortunfunding.com',
     defaultAddressLine1: '3670 NW 6th ST',
     defaultAddressLine2: 'MIAMI 33125',
@@ -115,6 +126,7 @@ export const VARIANT_CONFIGS: Record<VariantId, VariantConfig> = {
     description: '2 teléfonos con prefijo +1. Firma con 4 nodos; tarjeta con 3 nodos (sin correo por defecto).',
     defaultRole: 'Business Advisor',
     defaultShowEmailOnCard: false,
+    includeWebAndAddress: true,
     defaultWebsite: 'fortunadvance.com',
     defaultAddressLine1: '1394 CORAL WAY',
     defaultAddressLine2: 'MIAMI, FL 33145',
@@ -122,6 +134,39 @@ export const VARIANT_CONFIGS: Record<VariantId, VariantConfig> = {
     createEmptyPhones: () => [
       { id: 'p1', number: '', isWhatsApp: false },
       { id: 'p2', number: '', isWhatsApp: false },
+    ],
+  },
+  'phone-email': {
+    id: 'phone-email',
+    shortName: 'Variante 4',
+    title: 'Solo Número y Correo',
+    description: 'Únicamente teléfono principal y correo. 2 nodos centrados en firma y tarjeta (sin web ni dirección).',
+    defaultRole: 'Business Advisor',
+    defaultShowEmailOnCard: true,
+    includeWebAndAddress: false,
+    defaultWebsite: 'fortunfunding.com',
+    defaultAddressLine1: '3670 NW 6th ST',
+    defaultAddressLine2: 'MIAMI FL 33125',
+    phonePlaceholders: ['(786) 000 - 0000'],
+    createEmptyPhones: () => [
+      { id: 'p1', number: '', extension: '', isWhatsApp: false },
+    ],
+  },
+  'phone-whatsapp-email': {
+    id: 'phone-whatsapp-email',
+    shortName: 'Variante 5',
+    title: 'Número, WhatsApp y Correo',
+    description: 'Teléfono principal, WhatsApp y correo en filas separadas. 3 nodos centrados en firma y tarjeta (sin web ni dirección).',
+    defaultRole: 'Business Advisor',
+    defaultShowEmailOnCard: true,
+    includeWebAndAddress: false,
+    defaultWebsite: 'fortunfunding.com',
+    defaultAddressLine1: '3670 NW 6th ST',
+    defaultAddressLine2: 'MIAMI FL 33125',
+    phonePlaceholders: ['(786) 000 - 0000', '786-000-0000'],
+    createEmptyPhones: () => [
+      { id: 'p1', number: '', extension: '', isWhatsApp: false },
+      { id: 'p2', number: '', isWhatsApp: true },
     ],
   },
 };

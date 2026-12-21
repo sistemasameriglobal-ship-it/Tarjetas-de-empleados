@@ -31,6 +31,10 @@ export const HorizontalSignature: React.FC<HorizontalSignatureProps> = ({
   brandAssets,
   idPrefix = 'sig',
 }) => {
+  const isPhoneEmailOnly = profile.variant === 'phone-email';
+  const isPhoneWaEmailOnly = profile.variant === 'phone-whatsapp-email';
+  const showWebAndAddress = !isPhoneEmailOnly && !isPhoneWaEmailOnly;
+
   const activePhones = profile.phones.filter((p) => p.number.trim().length > 0);
   const regularPhones = activePhones.filter((p) => !p.isWhatsApp);
   const whatsappPhones = activePhones.filter((p) => p.isWhatsApp);
@@ -38,8 +42,12 @@ export const HorizontalSignature: React.FC<HorizontalSignatureProps> = ({
   const effectivePhoneCount = isPhonePlaceholder
     ? profile.variant === 'advisor-multi'
       ? 4
-      : 2
-    : activePhones.length;
+      : isPhoneEmailOnly
+        ? 1
+        : 2
+    : isPhoneWaEmailOnly
+      ? Math.max(1, regularPhones.length)
+      : activePhones.length;
 
   const hasName = profile.fullName.trim().length > 0;
   const hasRole = profile.role.trim().length > 0;
@@ -52,20 +60,68 @@ export const HorizontalSignature: React.FC<HorizontalSignatureProps> = ({
 
   const displayEmail = hasEmail ? profile.email : 'correo@fortunadvance.com';
   const emailLen = displayEmail.trim().length;
-  const emailFontSize = emailLen > 30 ? 17.5 : emailLen > 24 ? 19.5 : 21.5;
+  const emailFontSize = emailLen > 30 ? 17.5 : emailLen > 24 ? 19.5 : isPhoneEmailOnly ? 23 : 21.5;
 
   const phoneFontSize =
-    effectivePhoneCount >= 4 ? 16.8 : effectivePhoneCount === 3 ? 19 : 20.5;
+    effectivePhoneCount >= 4
+      ? 16.8
+      : effectivePhoneCount === 3
+        ? 19
+        : isPhoneEmailOnly
+          ? 23
+          : isPhoneWaEmailOnly
+            ? 22
+            : 20.5;
   const phoneLineHeight = effectivePhoneCount >= 4 ? 1.2 : 1.3;
 
-  // Vertical Y centers for the 4 contact rows & vertical line nodes
-  // Give 4-line multi-phone extra top breathing room so line 1 never hugs the top black edge
-  const rowY = (effectivePhoneCount >= 4 ? [94, 162, 229, 296] : [90, 156, 226, 296]) as readonly [
-    number,
-    number,
-    number,
-    number,
-  ];
+  // Dynamic Y centers & vertical line span based on variant (2, 3, or 4 nodes)
+  const layout = isPhoneEmailOnly
+    ? {
+        phoneY: 148,
+        whatsappY: -1,
+        emailY: 232,
+        webY: -1,
+        addressY: -1,
+        nodes: [148, 232],
+        lineStartY: 102,
+        lineEndY: 278,
+        badgeSize: 42,
+      }
+    : isPhoneWaEmailOnly
+      ? {
+          phoneY: 122,
+          whatsappY: 190,
+          emailY: 258,
+          webY: -1,
+          addressY: -1,
+          nodes: [122, 190, 258],
+          lineStartY: 78,
+          lineEndY: 302,
+          badgeSize: 40,
+        }
+      : effectivePhoneCount >= 4
+        ? {
+            phoneY: 94,
+            whatsappY: -1,
+            emailY: 162,
+            webY: 229,
+            addressY: 296,
+            nodes: [94, 162, 229, 296],
+            lineStartY: 54,
+            lineEndY: 326,
+            badgeSize: 38,
+          }
+        : {
+            phoneY: 90,
+            whatsappY: -1,
+            emailY: 156,
+            webY: 226,
+            addressY: 296,
+            nodes: [90, 156, 226, 296],
+            lineStartY: 54,
+            lineEndY: 326,
+            badgeSize: 38,
+          };
 
   const activeHorizontalBg = brandAssets.customHorizontalBg ?? OFFICIAL_BRAND_ASSETS.horizontalBg;
   const showCodedWordmark = !brandAssets.horizontalBgIncludesWordmark;
@@ -208,7 +264,7 @@ export const HorizontalSignature: React.FC<HorizontalSignatureProps> = ({
         )}
       </div>
 
-      {/* Center Separator: Thin White Vertical Line + 4 Glowing Nodes */}
+      {/* Center Separator: Thin White Vertical Line + Dynamic 2, 3, or 4 Glowing Nodes */}
       <svg
         width="24"
         height={SIGNATURE_HEIGHT}
@@ -230,15 +286,15 @@ export const HorizontalSignature: React.FC<HorizontalSignatureProps> = ({
         </defs>
         <line
           x1="12"
-          y1="54"
+          y1={layout.lineStartY}
           x2="12"
-          y2="326"
+          y2={layout.lineEndY}
           stroke="#ffffff"
           strokeWidth="2.4"
           strokeLinecap="round"
           opacity="0.92"
         />
-        {rowY.map((cy, i) => (
+        {layout.nodes.map((cy, i) => (
           <g key={i}>
             <circle cx="12" cy={cy} r="7.5" fill="#03122b" opacity="0.65" />
             <circle cx="12" cy={cy} r="5.6" fill={`url(#${idPrefix}-node)`} />
@@ -246,13 +302,13 @@ export const HorizontalSignature: React.FC<HorizontalSignatureProps> = ({
         ))}
       </svg>
 
-      {/* Center-Right: 4 Contact Blocks */}
-      {/* Row 1: Phone(s) + optional WhatsApp */}
+      {/* Center-Right: Contact Blocks */}
+      {/* Row 1: Phone(s) */}
       <div
         style={{
           position: 'absolute',
           left: 868,
-          top: rowY[0],
+          top: layout.phoneY,
           transform: 'translateY(-50%)',
           width: 394,
           display: 'flex',
@@ -261,7 +317,7 @@ export const HorizontalSignature: React.FC<HorizontalSignatureProps> = ({
           zIndex: 2,
         }}
       >
-        <PhoneBadgeIcon size={38} idPrefix={`${idPrefix}-ph`} />
+        <PhoneBadgeIcon size={layout.badgeSize} idPrefix={`${idPrefix}-ph`} />
         <div
           className="font-fortun-contact"
           style={{
@@ -280,21 +336,28 @@ export const HorizontalSignature: React.FC<HorizontalSignatureProps> = ({
               {formatPhoneText(line)}
             </div>
           ))}
-          {whatsappPhones.map((line) => (
-            <div
-              key={line.id}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 8,
-                marginTop: 3,
-                whiteSpace: 'nowrap',
-              }}
-            >
-              <WhatsAppBadgeIcon size={24} idPrefix={`${idPrefix}-wa-${line.id}`} />
-              <span>{formatPhoneText(line)}</span>
-            </div>
-          ))}
+          {!isPhoneWaEmailOnly &&
+            whatsappPhones.map((line) => (
+              <div
+                key={line.id}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  marginTop: 3,
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                <WhatsAppBadgeIcon size={24} idPrefix={`${idPrefix}-wa-${line.id}`} />
+                <span>{formatPhoneText(line)}</span>
+              </div>
+            ))}
+          {isPhoneWaEmailOnly && regularPhones.length === 0 && (
+            <div style={{ opacity: 0.52, whiteSpace: 'nowrap' }}>(786) 000 - 0000</div>
+          )}
+          {isPhonePlaceholder && isPhoneEmailOnly && (
+            <div style={{ opacity: 0.52, whiteSpace: 'nowrap' }}>(786) 000 - 0000</div>
+          )}
           {isPhonePlaceholder && profile.variant === 'closing' && (
             <div style={{ opacity: 0.52 }}>
               <div style={{ whiteSpace: 'nowrap' }}>(786) 000-0000 - Ext 000</div>
@@ -329,12 +392,54 @@ export const HorizontalSignature: React.FC<HorizontalSignatureProps> = ({
         </div>
       </div>
 
-      {/* Row 2: Email */}
+      {/* Dedicated WhatsApp Row (for phone-whatsapp-email 3-node variant) */}
+      {isPhoneWaEmailOnly && (
+        <div
+          style={{
+            position: 'absolute',
+            left: 868,
+            top: layout.whatsappY,
+            transform: 'translateY(-50%)',
+            width: 394,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 16,
+            zIndex: 2,
+          }}
+        >
+          <WhatsAppBadgeIcon size={layout.badgeSize} idPrefix={`${idPrefix}-wa-row`} />
+          <div
+            className="font-fortun-contact"
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'center',
+              color: whatsappPhones.length > 0 ? '#ffffff' : 'rgba(255, 255, 255, 0.52)',
+              fontWeight: 700,
+              fontSize: phoneFontSize,
+              lineHeight: phoneLineHeight,
+              textShadow: '0 2px 8px rgba(0,0,0,0.72)',
+            }}
+          >
+            {whatsappPhones.length > 0 ? (
+              whatsappPhones.map((line) => (
+                <div key={line.id} style={{ whiteSpace: 'nowrap' }}>
+                  {formatPhoneText(line)}
+                </div>
+              ))
+            ) : (
+              <div style={{ whiteSpace: 'nowrap' }}>786-000-0000</div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Email Row */}
       <div
         style={{
           position: 'absolute',
           left: 868,
-          top: rowY[1],
+          top: layout.emailY,
           transform: 'translateY(-50%)',
           width: 394,
           display: 'flex',
@@ -343,7 +448,7 @@ export const HorizontalSignature: React.FC<HorizontalSignatureProps> = ({
           zIndex: 2,
         }}
       >
-        <EmailBadgeIcon size={38} idPrefix={`${idPrefix}-em`} />
+        <EmailBadgeIcon size={layout.badgeSize} idPrefix={`${idPrefix}-em`} />
         <div
           className="font-fortun-contact"
           style={{
@@ -361,66 +466,70 @@ export const HorizontalSignature: React.FC<HorizontalSignatureProps> = ({
         </div>
       </div>
 
-      {/* Row 3: Website */}
-      <div
-        style={{
-          position: 'absolute',
-          left: 868,
-          top: rowY[2],
-          transform: 'translateY(-50%)',
-          width: 394,
-          display: 'flex',
-          alignItems: 'center',
-          gap: 16,
-          zIndex: 2,
-        }}
-      >
-        <WebBadgeIcon size={38} idPrefix={`${idPrefix}-wb`} />
+      {/* Website Row (hidden for phone-email and phone-whatsapp-email) */}
+      {showWebAndAddress && (
         <div
-          className="font-fortun-contact"
           style={{
-            color: '#ffffff',
-            fontWeight: 700,
-            fontSize: 23.5,
-            lineHeight: 1.2,
-            textShadow: '0 2px 8px rgba(0,0,0,0.72)',
-            whiteSpace: 'nowrap',
+            position: 'absolute',
+            left: 868,
+            top: layout.webY,
+            transform: 'translateY(-50%)',
+            width: 394,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 16,
+            zIndex: 2,
           }}
         >
-          {profile.website || 'fortunfunding.com'}
+          <WebBadgeIcon size={layout.badgeSize} idPrefix={`${idPrefix}-wb`} />
+          <div
+            className="font-fortun-contact"
+            style={{
+              color: '#ffffff',
+              fontWeight: 700,
+              fontSize: 23.5,
+              lineHeight: 1.2,
+              textShadow: '0 2px 8px rgba(0,0,0,0.72)',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {profile.website || 'fortunfunding.com'}
+          </div>
         </div>
-      </div>
+      )}
 
-      {/* Row 4: Address (2 lines) */}
-      <div
-        style={{
-          position: 'absolute',
-          left: 868,
-          top: rowY[3],
-          transform: 'translateY(-50%)',
-          width: 394,
-          display: 'flex',
-          alignItems: 'center',
-          gap: 16,
-          zIndex: 2,
-        }}
-      >
-        <LocationBadgeIcon size={38} idPrefix={`${idPrefix}-loc`} />
+      {/* Address Row (hidden for phone-email and phone-whatsapp-email) */}
+      {showWebAndAddress && (
         <div
-          className="font-fortun-contact"
           style={{
-            color: '#ffffff',
-            fontWeight: 700,
-            fontSize: 20.5,
-            lineHeight: 1.22,
-            textTransform: 'uppercase',
-            textShadow: '0 2px 8px rgba(0,0,0,0.72)',
+            position: 'absolute',
+            left: 868,
+            top: layout.addressY,
+            transform: 'translateY(-50%)',
+            width: 394,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 16,
+            zIndex: 2,
           }}
         >
-          <div style={{ whiteSpace: 'nowrap' }}>{profile.addressLine1 || '3670 NW 6th ST'}</div>
-          <div style={{ whiteSpace: 'nowrap' }}>{profile.addressLine2 || 'MIAMI FL 33125'}</div>
+          <LocationBadgeIcon size={layout.badgeSize} idPrefix={`${idPrefix}-loc`} />
+          <div
+            className="font-fortun-contact"
+            style={{
+              color: '#ffffff',
+              fontWeight: 700,
+              fontSize: 20.5,
+              lineHeight: 1.22,
+              textTransform: 'uppercase',
+              textShadow: '0 2px 8px rgba(0,0,0,0.72)',
+            }}
+          >
+            <div style={{ whiteSpace: 'nowrap' }}>{profile.addressLine1 || '3670 NW 6th ST'}</div>
+            <div style={{ whiteSpace: 'nowrap' }}>{profile.addressLine2 || 'MIAMI FL 33125'}</div>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Right-side Lion Emblem is provided by the official/custom horizontal background */}
     </div>

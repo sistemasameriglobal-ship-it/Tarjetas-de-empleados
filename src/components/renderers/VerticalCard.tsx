@@ -31,6 +31,10 @@ export const VerticalCard: React.FC<VerticalCardProps> = ({
   brandAssets,
   idPrefix = 'card',
 }) => {
+  const isPhoneEmailOnly = profile.variant === 'phone-email';
+  const isPhoneWaEmailOnly = profile.variant === 'phone-whatsapp-email';
+  const showWebAndAddress = !isPhoneEmailOnly && !isPhoneWaEmailOnly;
+
   const activePhones = profile.phones.filter((p) => p.number.trim().length > 0);
   const regularPhones = activePhones.filter((p) => !p.isWhatsApp);
   const whatsappPhones = activePhones.filter((p) => p.isWhatsApp);
@@ -38,26 +42,38 @@ export const VerticalCard: React.FC<VerticalCardProps> = ({
   const effectivePhoneCount = isPhonePlaceholder
     ? profile.variant === 'advisor-multi'
       ? 4
-      : 2
-    : activePhones.length;
+      : isPhoneEmailOnly
+        ? 1
+        : 2
+    : isPhoneWaEmailOnly
+      ? Math.max(1, regularPhones.length)
+      : activePhones.length;
 
   const hasName = profile.fullName.trim().length > 0;
   const hasRole = profile.role.trim().length > 0;
   const hasEmail = profile.email.trim().length > 0;
 
-  const showEmail = profile.showEmailOnCard;
+  const showEmail = isPhoneEmailOnly || isPhoneWaEmailOnly || profile.showEmailOnCard;
 
-  // Dynamic Y centers for 4-block vs 3-block contact layout
-  const rowY = showEmail
-    ? { phone: 1368, email: 1496, web: 1626, address: 1758 }
-    : { phone: 1418, email: -1, web: 1560, address: 1702 };
+  // Dynamic Y centers for 2-node, 3-node, or 4-node contact layouts
+  const rowY = isPhoneEmailOnly
+    ? { phone: 1475, whatsapp: -1, email: 1635, web: -1, address: -1 }
+    : isPhoneWaEmailOnly
+      ? { phone: 1418, whatsapp: 1560, email: 1702, web: -1, address: -1 }
+      : showEmail
+        ? { phone: 1368, whatsapp: -1, email: 1496, web: 1626, address: 1758 }
+        : { phone: 1418, whatsapp: -1, email: -1, web: 1560, address: 1702 };
 
-  const nodePositions = showEmail
-    ? [rowY.phone, rowY.email, rowY.web, rowY.address]
-    : [rowY.phone, rowY.web, rowY.address];
+  const nodePositions = isPhoneEmailOnly
+    ? [rowY.phone, rowY.email]
+    : isPhoneWaEmailOnly
+      ? [rowY.phone, rowY.whatsapp, rowY.email]
+      : showEmail
+        ? [rowY.phone, rowY.email, rowY.web, rowY.address]
+        : [rowY.phone, rowY.web, rowY.address];
 
-  const lineStartY = nodePositions[0] - 58;
-  const lineEndY = nodePositions[nodePositions.length - 1] + 58;
+  const lineStartY = nodePositions[0] - (isPhoneEmailOnly ? 70 : 58);
+  const lineEndY = nodePositions[nodePositions.length - 1] + (isPhoneEmailOnly ? 70 : 58);
 
   // Adaptive typography for long names/emails/multi-phone
   const displayName = hasName ? profile.fullName : 'Nombre Apellido';
@@ -66,10 +82,16 @@ export const VerticalCard: React.FC<VerticalCardProps> = ({
 
   const displayEmail = hasEmail ? profile.email : 'correo@fortunadvance.com';
   const emailLen = displayEmail.trim().length;
-  const emailFontSize = emailLen > 28 ? 31 : emailLen > 23 ? 35 : 38;
+  const emailFontSize = emailLen > 28 ? 31 : emailLen > 23 ? 35 : isPhoneEmailOnly ? 40 : 38;
 
   const phoneFontSize =
-    effectivePhoneCount >= 4 ? 27 : effectivePhoneCount === 3 ? 31 : 36;
+    effectivePhoneCount >= 4
+      ? 27
+      : effectivePhoneCount === 3
+        ? 31
+        : isPhoneEmailOnly
+          ? 40
+          : 36;
   const phoneLineHeight = effectivePhoneCount >= 4 ? 1.24 : 1.32;
 
   const activeVerticalBg = brandAssets.customVerticalBg ?? OFFICIAL_BRAND_ASSETS.verticalBg;
@@ -165,7 +187,7 @@ export const VerticalCard: React.FC<VerticalCardProps> = ({
         </div>
       </div>
 
-      {/* Bottom Contact Section: Dynamic 3-node or 4-node vertical line */}
+      {/* Bottom Contact Section: Dynamic 2-node, 3-node, or 4-node vertical line */}
       <svg
         width="40"
         height={CARD_HEIGHT}
@@ -203,7 +225,7 @@ export const VerticalCard: React.FC<VerticalCardProps> = ({
         ))}
       </svg>
 
-      {/* Contact Row 1: Phone(s) + optional WhatsApp */}
+      {/* Contact Row 1: Phone(s) */}
       <div
         style={{
           position: 'absolute',
@@ -236,22 +258,29 @@ export const VerticalCard: React.FC<VerticalCardProps> = ({
               {formatPhoneText(line)}
             </div>
           ))}
-          {whatsappPhones.map((line) => (
-            <div
-              key={line.id}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 14,
-                marginTop: 6,
-                marginLeft: -24,
-                whiteSpace: 'nowrap',
-              }}
-            >
-              <WhatsAppBadgeIcon size={46} idPrefix={`${idPrefix}-wa-${line.id}`} />
-              <span>{formatPhoneText(line)}</span>
-            </div>
-          ))}
+          {!isPhoneWaEmailOnly &&
+            whatsappPhones.map((line) => (
+              <div
+                key={line.id}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 14,
+                  marginTop: 6,
+                  marginLeft: -24,
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                <WhatsAppBadgeIcon size={46} idPrefix={`${idPrefix}-wa-${line.id}`} />
+                <span>{formatPhoneText(line)}</span>
+              </div>
+            ))}
+          {isPhoneWaEmailOnly && regularPhones.length === 0 && (
+            <div style={{ opacity: 0.52, whiteSpace: 'nowrap' }}>(786) 000 - 0000</div>
+          )}
+          {isPhonePlaceholder && isPhoneEmailOnly && (
+            <div style={{ opacity: 0.52, whiteSpace: 'nowrap' }}>(786) 000 - 0000</div>
+          )}
           {isPhonePlaceholder && profile.variant === 'closing' && (
             <div style={{ opacity: 0.52 }}>
               <div style={{ whiteSpace: 'nowrap' }}>(786) 000-0000 - Ext 000</div>
@@ -287,7 +316,49 @@ export const VerticalCard: React.FC<VerticalCardProps> = ({
         </div>
       </div>
 
-      {/* Contact Row 2: Email (conditionally shown based on variant / toggle) */}
+      {/* Dedicated WhatsApp Row (for phone-whatsapp-email 3-node variant) */}
+      {isPhoneWaEmailOnly && (
+        <div
+          style={{
+            position: 'absolute',
+            left: 252,
+            top: rowY.whatsapp,
+            transform: 'translateY(-50%)',
+            width: 720,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 28,
+            zIndex: 2,
+          }}
+        >
+          <WhatsAppBadgeIcon size={70} idPrefix={`${idPrefix}-wa-row`} />
+          <div
+            className="font-fortun-contact"
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'center',
+              color: whatsappPhones.length > 0 ? '#ffffff' : 'rgba(255, 255, 255, 0.52)',
+              fontWeight: 700,
+              fontSize: phoneFontSize,
+              lineHeight: phoneLineHeight,
+              textShadow: '0 3px 12px rgba(0,0,0,0.72)',
+            }}
+          >
+            {whatsappPhones.length > 0 ? (
+              whatsappPhones.map((line) => (
+                <div key={line.id} style={{ whiteSpace: 'nowrap' }}>
+                  {formatPhoneText(line)}
+                </div>
+              ))
+            ) : (
+              <div style={{ whiteSpace: 'nowrap' }}>786-000-0000</div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Email Row */}
       {showEmail && (
         <div
           style={{
@@ -321,66 +392,70 @@ export const VerticalCard: React.FC<VerticalCardProps> = ({
         </div>
       )}
 
-      {/* Contact Row 3: Website */}
-      <div
-        style={{
-          position: 'absolute',
-          left: 252,
-          top: rowY.web,
-          transform: 'translateY(-50%)',
-          width: 720,
-          display: 'flex',
-          alignItems: 'center',
-          gap: 28,
-          zIndex: 2,
-        }}
-      >
-        <WebBadgeIcon size={70} idPrefix={`${idPrefix}-wb`} />
+      {/* Website Row (hidden for phone-email and phone-whatsapp-email) */}
+      {showWebAndAddress && (
         <div
-          className="font-fortun-contact"
           style={{
-            color: '#ffffff',
-            fontWeight: 700,
-            fontSize: 42,
-            lineHeight: 1.2,
-            textShadow: '0 3px 12px rgba(0,0,0,0.72)',
-            whiteSpace: 'nowrap',
+            position: 'absolute',
+            left: 252,
+            top: rowY.web,
+            transform: 'translateY(-50%)',
+            width: 720,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 28,
+            zIndex: 2,
           }}
         >
-          {profile.website || 'fortunfunding.com'}
+          <WebBadgeIcon size={70} idPrefix={`${idPrefix}-wb`} />
+          <div
+            className="font-fortun-contact"
+            style={{
+              color: '#ffffff',
+              fontWeight: 700,
+              fontSize: 42,
+              lineHeight: 1.2,
+              textShadow: '0 3px 12px rgba(0,0,0,0.72)',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {profile.website || 'fortunfunding.com'}
+          </div>
         </div>
-      </div>
+      )}
 
-      {/* Contact Row 4: Address (2 lines) */}
-      <div
-        style={{
-          position: 'absolute',
-          left: 252,
-          top: rowY.address,
-          transform: 'translateY(-50%)',
-          width: 720,
-          display: 'flex',
-          alignItems: 'center',
-          gap: 28,
-          zIndex: 2,
-        }}
-      >
-        <LocationBadgeIcon size={70} idPrefix={`${idPrefix}-loc`} />
+      {/* Address Row (hidden for phone-email and phone-whatsapp-email) */}
+      {showWebAndAddress && (
         <div
-          className="font-fortun-contact"
           style={{
-            color: '#ffffff',
-            fontWeight: 700,
-            fontSize: 39,
-            lineHeight: 1.22,
-            textTransform: 'uppercase',
-            textShadow: '0 3px 12px rgba(0,0,0,0.72)',
+            position: 'absolute',
+            left: 252,
+            top: rowY.address,
+            transform: 'translateY(-50%)',
+            width: 720,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 28,
+            zIndex: 2,
           }}
         >
-          <div style={{ whiteSpace: 'nowrap' }}>{profile.addressLine1 || '3670 NW 6th ST'}</div>
-          <div style={{ whiteSpace: 'nowrap' }}>{profile.addressLine2 || 'MIAMI FL 33125'}</div>
+          <LocationBadgeIcon size={70} idPrefix={`${idPrefix}-loc`} />
+          <div
+            className="font-fortun-contact"
+            style={{
+              color: '#ffffff',
+              fontWeight: 700,
+              fontSize: 39,
+              lineHeight: 1.22,
+              textTransform: 'uppercase',
+              textShadow: '0 3px 12px rgba(0,0,0,0.72)',
+            }}
+          >
+            <div style={{ whiteSpace: 'nowrap' }}>{profile.addressLine1 || '3670 NW 6th ST'}</div>
+            <div style={{ whiteSpace: 'nowrap' }}>{profile.addressLine2 || 'MIAMI FL 33125'}</div>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 };

@@ -5,10 +5,12 @@ Aplicación web 100% local (client-side) con soporte **multi-marca** (**FORTUN**
 ## Funcionalidades
 
 - **Selector Multi-Marca (FORTUN / PRIMO CASH):** Alterna entre las plantillas independientes de **FORTUN** y **PRIMO CASH** conservando los datos ya escritos del empleado (Foto, Nombre, Cargo, Teléfonos y Correo) mientras actualiza automáticamente los presets corporativos (sitio web y dirección).
-- **Plantillas FORTUN (3 variantes sincronizadas en 1 clic):**
+- **Plantillas FORTUN (5 variantes sincronizadas en 1 clic):**
   1. **Closing (Tel + Ext + WhatsApp):** Teléfono principal con extensión + línea directa con ícono de WhatsApp (4 nodos en ambos formatos).
   2. **Business Advisor Multi-línea:** Hasta 4 teléfonos apilados con auto-ajuste tipográfico (4 nodos en ambos formatos).
   3. **Business Advisor Compacta (+1):** 2 teléfonos con prefijo `+1`. Firma con 4 nodos y tarjeta vertical con 3 nodos (sin correo por defecto, con interruptor opcional).
+  4. **Solo Número y Correo:** Únicamente teléfono principal y correo electrónico, con **2 nodos centrados** en firma horizontal y tarjeta vertical (sin sitio web ni dirección).
+  5. **Número, WhatsApp y Correo:** Teléfono principal, WhatsApp (con su ícono dedicado) y correo electrónico en filas separadas, con **3 nodos centrados** en firma horizontal y tarjeta vertical (sin sitio web ni dirección).
 - **Plantilla PRIMO CASH (estética clara, verde esmeralda y oro metálico):**
   - **Tarjeta Vertical (`1080×1920`):** Foto circular superior con borde dorado metálico, medallón PRIMO CASH superpuesto (compatible con máscara PNG transparente superior), línea vertical recta verde oscuro sin nodos, íconos sólidos en orden `Teléfono → Correo → Dirección → Sitio Web` y franja dorada inferior (`“WHEN BANKS SAY NO, WE SAY YES”`).
   - **Firma Horizontal (`1600×380`):** Foto circular con borde dorado sobre acento verde izquierdo, bloque central tipográfico con divisor verde corto, 4 campos sin línea separadora vertical, medallón derecho (oculto automáticamente al cargar fondo horizontal) y franja dorada inferior.
